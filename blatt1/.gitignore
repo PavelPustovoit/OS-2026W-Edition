@@ -1,0 +1,8 @@
+# build output
+build/
+*.o
+*.d
+# Windows zone markers from zip copies
+*:Zone.Identifier
+# python
+__pycache__/
