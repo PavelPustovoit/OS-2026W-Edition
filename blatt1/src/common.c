@@ -4,6 +4,7 @@
  */
 #include "common.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -14,13 +15,15 @@
 _Noreturn void die_pt(const char *call, int rc, const char *file, int line)
 {
     fprintf(stderr, "%s:%d: %s failed: %s\n", file, line, call, strerror(rc));
-    exit(EXIT_CHECK_FAILED);
+    /* _exit, not exit: this may run in a worker while other threads run, and exit() is not safe to
+     * call concurrently (atexit handlers, stdio flush). stderr is unbuffered, so the message is out. */
+    _exit(EXIT_CHECK_FAILED);
 }
 
 _Noreturn void die_errno(const char *what, const char *file, int line)
 {
     fprintf(stderr, "%s:%d: %s failed: %s\n", file, line, what, strerror(errno));
-    exit(EXIT_CHECK_FAILED);
+    _exit(EXIT_CHECK_FAILED); /* see die_pt */
 }
 
 void *xmalloc_at(size_t size, const char *file, int line)
@@ -53,6 +56,9 @@ double now_cpu(void)  { return read_clock(CLOCK_PROCESS_CPUTIME_ID, "clock_getti
 bool parse_long(const char *s, long min, long max, long *out)
 {
     if (s == NULL || *s == '\0')
+        return false;
+    /* Decimal only: reject hex (strtod would accept "0x10") and leading whitespace. */
+    if (isspace((unsigned char)s[0]) || strpbrk(s, "xX") != NULL)
         return false;
     char *end = NULL;
     errno = 0;

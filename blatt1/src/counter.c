@@ -11,7 +11,9 @@
  *           Excluded from TSan pass criteria and from timing comparisons. Never fails (exit 0).
  *   mutex – pthread_mutex_lock / counter++ / unlock on every increment.
  *   local – each thread counts in a private local variable and adds it ONCE to the shared counter
- *           while holding the mutex (one lock acquisition per thread instead of N).
+ *           while holding the mutex (one lock acquisition per thread instead of N). An empty asm
+ *           statement keeps one real add per iteration (otherwise -O2 folds the loop to `local = n`
+ *           and the timing would measure no work at all); it does not synchronize anything.
  *   spin  – like mutex, but with the C11-atomics spinlock of Aufgabe 5 (spinlock.c).
  *
  * Shared data:
@@ -94,8 +96,14 @@ static void *worker(void *arg)
 
     case V_LOCAL: {
         long local = 0; /* private to this thread: no synchronization needed */
-        for (long i = 0; i < n; i++)
-            local++; /* -O2 may fold this loop into local = n; that is fine, nothing is shared */
+        for (long i = 0; i < n; i++) {
+            local++;
+            /* Empty asm = OPTIMIZATION BARRIER ONLY, not synchronization: it tells gcc that `local`
+             * (kept in a register) may have changed, so -O2 cannot fold the loop into `local = n`.
+             * Result: one real add per iteration, as in the other variants, but on private data
+             * only. It emits no instruction, no fence and touches no shared memory. */
+            __asm__ __volatile__("" : "+r"(local));
+        }
         CHECK_PT(pthread_mutex_lock(&s->lock));
         s->counter += local; /* the one and only shared access of this thread */
         CHECK_PT(pthread_mutex_unlock(&s->lock));

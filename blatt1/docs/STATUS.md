@@ -3,7 +3,7 @@
 | Milestone | Task | Coder | Checker | Notes |
 |-----------|------|-------|---------|-------|
 | M0 | Setup (fork, branch, tools) | – | – | |
-| M1 | A1 counter (+ common, Makefile) | implemented – awaiting os-checker | open | binaries in build/{release,debug,tsan}/; `make test`, `make tsan-test`, `make sanitize` |
+| M1 | A1 counter (+ common, Makefile) | implemented – awaiting os-checker (round 2: F1, F2, F4-F6 fixed) | checked – FAIL (2026-12-05) | binaries in build/{release,debug,tsan}/; `make test`, `make tsan-test`, `make sanitize`; see docs/reviews/A1-review.md (Coder response) |
 | M2 | A2 bounded buffer | open | open | |
 | M3 | A3 bank transfers | open | open | |
 | M4 | A4 barrier + grid | open | open | |

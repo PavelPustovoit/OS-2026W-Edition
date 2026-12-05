@@ -52,13 +52,25 @@ if [[ -x $BIN_DIR/counter ]]; then
     done
 
     # Human-readable mode reports the exact expected value.
-    out=$("$C" --variant mutex --threads 4 --n 25000)
+    out=$("$C" --variant mutex --threads 4 --n 25000 2>&1) || true # a crash must reach the summary
     if grep -q 'expected=100000 actual=100000 lost=0' <<<"$out"; then pass "counter text output"; else fail "counter text output" "$out"; fi
 
     # --reps R prints exactly R CSV lines, rep column 0..R-1.
     check_csv "counter --reps 5" 5 counter mutex 2 "$C" --variant mutex --threads 2 --n 1000 --reps 5 --csv
     reps=$("$C" --variant local --threads 2 --n 10 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ')
     if [[ $reps == "0 1 2 " ]]; then pass "counter rep column"; else fail "counter rep column" "$reps"; fi
+
+    # local must really do N private adds (review A1 F1: -O2 used to fold the loop into `local = n`,
+    # making the time independent of N). Min wall time of 3 reps, T=1: N=1e9 must take >= 10x N=1e6
+    # (ideal ratio ~1000x; 10x leaves ample room for timer noise and thread start/join overhead).
+    min_wall() { "$C" --variant local --threads 1 --n "$1" --reps 3 --csv | cut -d, -f8 | sort -g | head -n1; }
+    w_small=$(min_wall 1e6 || true)
+    w_big=$(min_wall 1e9 || true)
+    if [[ -n $w_small && -n $w_big ]] && awk -v a="$w_small" -v b="$w_big" 'BEGIN { exit !(b >= 10 * a) }'; then
+        pass "counter local time grows with N (1e6: ${w_small}s, 1e9: ${w_big}s)"
+    else
+        fail "counter local time grows with N" "1e6: ${w_small:-?}s, 1e9: ${w_big:-?}s - loop folded by the compiler?"
+    fi
 
     # race: INTENDED data race. Only report lost updates, never fail on a wrong value.
     for t in 2 4 8; do
@@ -76,6 +88,8 @@ if [[ -x $BIN_DIR/counter ]]; then
     expect_exit "counter unknown option"    2 "$C" --bogus
     expect_exit "counter missing argument"  2 "$C" --threads
     expect_exit "counter stray argument"    2 "$C" extra
+    expect_exit "counter hex rejected"      2 "$C" --n 0x10
+    expect_exit "counter leading space"     2 "$C" --n " 10"
     check_csv "counter accepts 1e3 notation" 1 counter mutex 2 "$C" --threads 2 --n 1e3 --csv
 else
     fail "counter binary missing" "$BIN_DIR/counter (run make)"
