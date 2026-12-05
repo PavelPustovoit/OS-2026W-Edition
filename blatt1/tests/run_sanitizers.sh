@@ -4,8 +4,9 @@
 #   bash tests/run_sanitizers.sh valgrind   memcheck + helgrind + drd (build/debug, needs `make debug`)
 #   bash tests/run_sanitizers.sh all        both
 # Prints PASS/FAIL/INFO per case, exits non-zero if any case failed.
-# The A1 `race` variant is the only intended data race: TSan MUST report it (that shows the tool
-# works); it is not counted as a failure.
+# The A1 `race` variant is the only intended data race in the programs: TSan MUST report it (that
+# shows the tool works); it is not counted as a failure. tests/bb_race_control.c is a test-only
+# negative control for A2 (intended unlocked read of the buffer's fields) that every tool must flag.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -25,7 +26,21 @@ pass() { echo "PASS $1"; passes=$((passes + 1)); }
 fail() { echo "FAIL $1${2:+ ($2)}"; fails=$((fails + 1)); }
 info() { echo "INFO $1"; }
 LOG=$(mktemp)
-trap 'rm -f "$LOG"' EXIT
+CTRL_DIR=$(mktemp -d)
+trap 'rm -f "$LOG"; rm -rf "$CTRL_DIR"' EXIT
+
+# Negative control for A2 (tests/bb_race_control.c): an INTENDED unlocked read of the buffer's fields.
+# build_control <tsan|debug> -> prints the path of the binary (built with the same flags as `make`).
+CC=${CC:-gcc}
+BASE_CFLAGS="-std=c11 -Wall -Wextra -Wpedantic -Werror -pthread -D_POSIX_C_SOURCE=200809L"
+build_control() {
+    local mode=$1 flags
+    if [[ $mode == tsan ]]; then flags="-O1 -g -fsanitize=thread -fno-omit-frame-pointer"; else flags="-O0 -g"; fi
+    # shellcheck disable=SC2086
+    $CC $BASE_CFLAGS $flags tests/bb_race_control.c src/bounded_buffer.c src/common.c \
+        -o "$CTRL_DIR/bb_race_control_$mode" -pthread >&2
+    echo "$CTRL_DIR/bb_race_control_$mode"
+}
 
 # tsan_ok <name> <prog> <args...>: RUNS clean runs required.
 tsan_ok() {
@@ -48,6 +63,19 @@ valgrind_must_report() {
     local extra=() rc=0
     [[ $tool == drd ]] && extra=(--check-stack-var=yes)
     valgrind --tool="$tool" --error-exitcode=9 "${extra[@]}" "$DEBUG_DIR/$prog" "$@" >"$LOG" 2>&1 || rc=$?
+    if [[ $rc -eq 9 ]] && grep -qE 'Possible data race|Conflicting (load|store)' "$LOG"; then
+        pass "$tool detects the intended race in $name"
+    else
+        fail "$tool did not detect the intended race in $name" "exit $rc"
+    fi
+}
+
+# valgrind_must_report_bin <tool> <name> <binary>: like valgrind_must_report, for a binary outside DEBUG_DIR.
+valgrind_must_report_bin() {
+    local tool=$1 name=$2 bin=$3
+    local extra=() rc=0
+    [[ $tool == drd ]] && extra=(--check-stack-var=yes)
+    valgrind --tool="$tool" --error-exitcode=9 "${extra[@]}" "$bin" >"$LOG" 2>&1 || rc=$?
     if [[ $rc -eq 9 ]] && grep -qE 'Possible data race|Conflicting (load|store)' "$LOG"; then
         pass "$tool detects the intended race in $name"
     else
@@ -85,6 +113,28 @@ run_tsan() {
     else
         fail "tsan counter binary missing" "run make tsan"
     fi
+
+    if [[ -x $TSAN_DIR/buffer ]]; then
+        tsan_ok "buffer --selftest" buffer --selftest
+        for c in 1 16; do
+            for pk in "1 1" "4 4" "8 2" "2 8"; do
+                read -r p k <<<"$pk"
+                tsan_ok "buffer C=$c P=$p K=$k" buffer --capacity "$c" --producers "$p" --consumers "$k" --items 1000
+            done
+        done
+        tsan_ok "buffer C=2 P=4 K=4 jitter=20us" buffer --capacity 2 --producers 4 --consumers 4 --items 300 --jitter-us 20
+        # Negative control: TSan must flag the intended unlocked read in tests/bb_race_control.c.
+        ctrl=$(build_control tsan)
+        rc=0
+        TSAN_OPTIONS="halt_on_error=0 exitcode=66" $SETARCH "$ctrl" >"$LOG" 2>&1 || rc=$?
+        if grep -q 'WARNING: ThreadSanitizer: data race' "$LOG"; then
+            pass "tsan detects the intended race in bb_race_control (exit $rc expected 66)"
+        else
+            fail "tsan did not detect the intended race in bb_race_control" "exit $rc"
+        fi
+    else
+        fail "tsan buffer binary missing" "run make tsan"
+    fi
 }
 
 run_valgrind() {
@@ -107,6 +157,22 @@ run_valgrind() {
         info "helgrind/drd skip counter spin (they do not model C11 atomics -> false positives; TSan covers it)"
     else
         fail "debug counter binary missing" "run make debug"
+    fi
+
+    if [[ -x $DEBUG_DIR/buffer ]]; then
+        valgrind_ok memcheck "buffer --selftest" buffer --selftest
+        valgrind_ok memcheck "buffer C=1 P=4 K=4" buffer --capacity 1 --producers 4 --consumers 4 --items 300
+        valgrind_ok memcheck "buffer C=2 P=1 K=8 reps=2" buffer --capacity 2 --producers 1 --consumers 8 --items 300 --reps 2
+        ctrl=$(build_control debug)
+        for tool in helgrind drd; do
+            valgrind_ok "$tool" "buffer C=1 P=4 K=4" buffer --capacity 1 --producers 4 --consumers 4 --items 200
+            valgrind_ok "$tool" "buffer C=4 P=2 K=3 jitter=20us" buffer --capacity 4 --producers 2 --consumers 3 --items 100 --jitter-us 20
+            valgrind_ok "$tool" "buffer --selftest" buffer --selftest
+            # Negative control: unlocked read of bb.count (main's stack) and bb.buf[0] (heap).
+            valgrind_must_report_bin "$tool" "bb_race_control" "$ctrl"
+        done
+    else
+        fail "debug buffer binary missing" "run make debug"
     fi
 }
 

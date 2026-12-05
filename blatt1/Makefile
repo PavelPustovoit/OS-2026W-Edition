@@ -33,8 +33,9 @@ BUILD := build
 MODES := release debug tsan
 
 # Programs and the modules (src/<name>.c) each one is linked from.
-PROGS := counter
+PROGS := counter buffer
 counter_MODS := counter common spinlock
+buffer_MODS  := buffer bounded_buffer common
 
 # ---------------------------------------------------------------------------------------------
 

@@ -3,7 +3,7 @@
  *
  *  - CHECK_PT(call): every pthread_* call returns 0 or an error number; on error we print
  *    file:line, the call text and strerror(rc) and abort the program (exit code 1).
- *  - xmalloc / xcalloc: allocation that never returns NULL (aborts with a message instead).
+ *  - xmalloc / xcalloc / xrealloc: allocation that never returns NULL (aborts with a message instead).
  *  - now_wall() / now_cpu(): CLOCK_MONOTONIC wall time and CLOCK_PROCESS_CPUTIME_ID CPU time in s.
  *  - parse_long / parse_double: strict option parsing (whole string, range checked).
  *  - start_gate: a one-shot start gate (mutex + 2 condition variables) so that all worker threads
@@ -42,8 +42,10 @@ _Noreturn void die_errno(const char *what, const char *file, int line);
 
 void *xmalloc_at(size_t size, const char *file, int line);
 void *xcalloc_at(size_t nmemb, size_t size, const char *file, int line);
+void *xrealloc_at(void *ptr, size_t size, const char *file, int line);
 #define xmalloc(size)        xmalloc_at((size), __FILE__, __LINE__)
 #define xcalloc(nmemb, size) xcalloc_at((nmemb), (size), __FILE__, __LINE__)
+#define xrealloc(ptr, size)  xrealloc_at((ptr), (size), __FILE__, __LINE__)
 
 /* Clocks in seconds. */
 double now_wall(void); /* CLOCK_MONOTONIC */
