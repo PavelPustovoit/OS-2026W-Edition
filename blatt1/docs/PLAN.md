@@ -256,6 +256,14 @@ Decisions made during implementation that PLAN did not fix (M1):
   whether the value happened to equal T·N. Text mode prints expected/actual/lost.
 * **Start gate** (`struct start_gate` in `common.{h,c}`, mutex + two condition variables): workers park there,
   main waits until all are parked, reads both clocks, then opens the gate. Reused by the later drivers.
-* **`counter --variant local`**: with `-O2` the private loop may be folded into `local = n`. That is legitimate
-  (nothing is shared, so the compiler may optimise freely) and is part of why `local` is fast; the measured time
-  is then dominated by thread start/join and the single locked merge.
+* **`counter --variant local`**: without help, `-O2` folds the private loop into `local = n`, so the timed region
+  would contain no increments and the time would not depend on N (review A1 F1). The loop body therefore has an
+  empty `__asm__ __volatile__("" : "+r"(local))` after `local++`. It is an optimisation barrier only: no
+  instruction, no fence, no shared memory, no synchronization. It keeps exactly one register add per iteration, so
+  `local` does the same N increments as the other variants and the comparison in E1 measures what it claims
+  (avoided lock contention, not compiler deletion). `tests/run_tests.sh` checks that the `local` time at N=1e9 is
+  at least 10x the time at N=1e6 (T=1).
+* **`parse_long`** accepts decimal integers and exact-integer scientific notation (`1e6`) only; hex and leading
+  whitespace are rejected (exit 2).
+* **`die_pt` / `die_errno`** end the process with `_exit(1)` (not `exit`), because they can run in a worker while
+  other threads are alive and `exit()` must not be called concurrently.
