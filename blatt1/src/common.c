@@ -42,6 +42,14 @@ void *xcalloc_at(size_t nmemb, size_t size, const char *file, int line)
     return p;
 }
 
+void *xrealloc_at(void *ptr, size_t size, const char *file, int line)
+{
+    void *p = realloc(ptr, size ? size : 1);
+    if (p == NULL)
+        die_errno("realloc", file, line); /* the old block is still valid, but we abort anyway */
+    return p;
+}
+
 static double read_clock(clockid_t id, const char *what)
 {
     struct timespec ts;

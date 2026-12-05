@@ -95,5 +95,70 @@ else
     fail "counter binary missing" "$BIN_DIR/counter (run make)"
 fi
 
+# ------------------------------------------------------------------------- A2 bounded buffer ----
+# Every run is wrapped in `timeout`, so a lost wake-up (hang) shows up as FAIL (exit 124), not as a
+# hanging test suite.
+TO="timeout 60"
+if [[ -x $BIN_DIR/buffer ]]; then
+    B=$BIN_DIR/buffer
+    echo "== A2 bounded buffer =="
+
+    # Close semantics: put after close -> BB_CLOSED, blocked consumers/producers woken by close, drain.
+    out=$($TO "$B" --selftest 2>&1) && rc=0 || rc=$?
+    if [[ $rc -eq 0 ]] && ! grep -q '^FAIL' <<<"$out"; then pass "buffer --selftest (close semantics)"
+    else fail "buffer --selftest (close semantics)" "exit $rc: $(grep -m1 '^FAIL' <<<"$out" || true)"; fi
+    grep '^INFO' <<<"$out" | sed 's/^INFO /INFO buffer selftest: /' || true
+
+    # Functional matrix (EXPERIMENTS.md E2): C x (P,K) x jitter. Each run checks: every id exactly once,
+    # count == P*M, FIFO per producer, no rejected put, put/get after close -> BB_CLOSED, termination.
+    for c in 1 2 16; do
+        for pk in "1 1" "1 4" "4 1" "4 4" "8 2" "2 8"; do
+            read -r p k <<<"$pk"
+            check_csv "buffer C=$c P=$p K=$k M=2000 jitter=0" 1 buffer cond $((p + k)) \
+                $TO "$B" --capacity "$c" --producers "$p" --consumers "$k" --items 2000 --csv
+            check_csv "buffer C=$c P=$p K=$k M=500 jitter=50us" 1 buffer cond $((p + k)) \
+                $TO "$B" --capacity "$c" --producers "$p" --consumers "$k" --items 500 --jitter-us 50 --csv
+        done
+    done
+    # Larger run at C=1 (strict alternation, most waits) and many threads with a big buffer.
+    check_csv "buffer C=1 P=4 K=4 M=10000" 1 buffer cond 8 $TO "$B" --capacity 1 --producers 4 --consumers 4 --items 10000 --csv
+    check_csv "buffer C=64 P=16 K=16 M=2000" 1 buffer cond 32 $TO "$B" --capacity 64 --producers 16 --consumers 16 --items 2000 --csv
+    check_csv "buffer C=1 P=1 K=1 M=1" 1 buffer cond 2 $TO "$B" --capacity 1 --producers 1 --consumers 1 --items 1 --csv
+    # More consumers than items: most consumers get nothing and must still end (close + broadcast).
+    check_csv "buffer P=1 K=16 M=3 (idle consumers end)" 1 buffer cond 17 $TO "$B" --capacity 4 --producers 1 --consumers 16 --items 3 --csv
+
+    # CSV columns: param1 = C, param2 = p=P;k=K, param3 = m=M;j=J; --reps prints R lines, rep 0..R-1.
+    line=$($TO "$B" --capacity 3 --producers 2 --consumers 5 --items 10 --jitter-us 7 --csv 2>&1 || true)
+    if [[ $(cut -d, -f1-7,10 <<<"$line") == "buffer,cond,7,3,p=2;k=5,m=10;j=7,0,1" ]]; then pass "buffer CSV columns"
+    else fail "buffer CSV columns" "$line"; fi
+    check_csv "buffer --reps 4" 4 buffer cond 4 $TO "$B" --threads 2 --items 100 --reps 4 --csv
+    reps=$($TO "$B" --threads 1 --items 10 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ')
+    if [[ $reps == "0 1 2 " ]]; then pass "buffer rep column"; else fail "buffer rep column" "$reps"; fi
+    # --threads T = P = K = T; explicit --producers/--consumers win regardless of order.
+    check_csv "buffer --threads 3" 1 buffer cond 6 $TO "$B" --threads 3 --items 100 --csv
+    check_csv "buffer --producers 1 --threads 3" 1 buffer cond 4 $TO "$B" --producers 1 --threads 3 --items 100 --csv
+
+    # Human-readable mode.
+    out=$($TO "$B" --capacity 2 --producers 3 --consumers 2 --items 1000 2>&1) || true
+    if grep -q 'expected=3000 consumed=3000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED' <<<"$out" &&
+        grep -q -- '-> OK$' <<<"$out"; then pass "buffer text output"; else fail "buffer text output" "$out"; fi
+
+    # CLI contract.
+    expect_exit "buffer --help"              0 "$B" --help
+    expect_exit "buffer capacity=0"          2 "$B" --capacity 0
+    expect_exit "buffer producers=0"         2 "$B" --producers 0
+    expect_exit "buffer consumers=0"         2 "$B" --consumers 0
+    expect_exit "buffer threads=0"           2 "$B" --threads 0
+    expect_exit "buffer items=0"             2 "$B" --items 0
+    expect_exit "buffer negative jitter"     2 "$B" --jitter-us -1
+    expect_exit "buffer P*M too large"       2 "$B" --producers 1000 --items 1e5
+    expect_exit "buffer items not a number"  2 "$B" --items 5x
+    expect_exit "buffer unknown option"      2 "$B" --bogus
+    expect_exit "buffer missing argument"    2 "$B" --capacity
+    expect_exit "buffer stray argument"      2 "$B" extra
+else
+    fail "buffer binary missing" "$BIN_DIR/buffer (run make)"
+fi
+
 echo "== summary: $passes passed, $fails failed =="
 [[ $fails -eq 0 ]]

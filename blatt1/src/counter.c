@@ -286,10 +286,12 @@ int main(int argc, char **argv)
                    : ok                  ? "OK"
                                          : "FAIL");
         }
+        /* Flush per rep (outside the timed region): a later fatal error ends the process with _exit,
+         * which skips stdio buffers, so already finished reps must be written out now. */
+        if (fflush(stdout) != 0)
+            return EXIT_CHECK_FAILED;
         if (!ok && cfg.variant != V_RACE)
             all_ok = false; /* the race variant only reports lost updates */
     }
-    if (fflush(stdout) != 0)
-        return EXIT_CHECK_FAILED;
     return all_ok ? EXIT_OK : EXIT_CHECK_FAILED;
 }

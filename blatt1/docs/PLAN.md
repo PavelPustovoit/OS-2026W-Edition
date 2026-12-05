@@ -267,3 +267,31 @@ Decisions made during implementation that PLAN did not fix (M1):
   whitespace are rejected (exit 2).
 * **`die_pt` / `die_errno`** end the process with `_exit(1)` (not `exit`), because they can run in a worker while
   other threads are alive and `exit()` must not be called concurrently.
+
+Decisions made during implementation (M2, A2 `buffer`):
+* **CSV columns**: `buffer,cond,P+K,C,p=P;k=K,m=M;j=J,rep,wall_s,cpu_s,ok` (variant is always `cond`; threads = P+K;
+  param1 = capacity; param2/param3 use the `key=value;key=value` style of `grid`).
+* **`--threads T`** is a shorthand for `--producers T --consumers T`; an explicit `--producers`/`--consumers` wins
+  regardless of the option order. Limits: P, K <= 1024, C <= 1e6, P*M <= 1e7 (memory of the verification arrays),
+  jitter <= 1e6 us. `--seed S` seeds the per-thread jitter PRNG (consumers tid 0..K-1, producers K..K+P-1; the rep
+  number is mixed into the base seed).
+* **Timed region** includes `bb_close` and the consumers' drain (it is part of the workload): gate open -> join
+  producers -> `bb_close` -> join consumers.
+* **FIFO check for every K** (stronger than "K = 1" in §6): within the sequence of one consumer the ids of one producer
+  must be strictly increasing. This holds for any K because gets are serialized by the mutex and the ring is FIFO.
+* **Extra checks per rep**: no consumer may receive `BB_CLOSED` before the buffer is closed (`bb_is_closed()` after
+  the loop; catches `if` instead of `while` in `bb_get`, which otherwise loses no items), and after the run
+  `bb_put` -> `BB_CLOSED`, `bb_get` -> `BB_CLOSED` on the closed, drained buffer.
+* **`--selftest`**: deterministic close-semantics tests (put after close rejected and not stored, FIFO drain after
+  close, ring wrap-around, consumers blocked on an empty buffer / producers blocked on a full buffer all return
+  `BB_CLOSED` after close, concurrent drain exactly once). Whether a thread was already blocked when close came is not
+  controlled (that would need sleeping or extra instrumentation); both orders must give the same result, and the
+  self test prints how many calls were really blocked (statistics counters `waits_not_full/not_empty`, kept under the
+  mutex, statistics only). Test runs use `timeout`, so a lost wake-up shows up as a failure, not a hang.
+* **signal/broadcast are called while holding the mutex** (simplest to argue; no lost wake-up window).
+* **Consumer id arrays** are allocated before the timed region (2x the fair share) and grow with `xrealloc` (new
+  helper in `common`) only if a consumer gets more than that.
+* **Sanitizer negative control** `tests/bb_race_control.c` (test only, built by `tests/run_sanitizers.sh`): an
+  intended unlocked read of `bb.count` (stack) and `bb.buf[0]` (heap) that TSan, Helgrind and DRD must report.
+* **R2-1 (A1 review)**: `counter` and `buffer` call `fflush(stdout)` after each rep's line, so finished reps survive a
+  later `_exit` in `die_pt`.
