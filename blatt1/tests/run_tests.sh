@@ -160,5 +160,129 @@ else
     fail "buffer binary missing" "$BIN_DIR/buffer (run make)"
 fi
 
+# ------------------------------------------------------------------------------ A3 bank ----
+# Every run has a hard bound: `timeout 60` around the process AND the program's own watchdog
+# (--deadlock-timeout 30), so a deadlock (e.g. a wrong lock order or a forgotten unlock) shows up as
+# FAIL, never as a hanging test suite. The naive deadlock demo is NOT part of this suite
+# (tests/deadlock_demo.sh runs it separately).
+if [[ -x $BIN_DIR/bank ]]; then
+    K=$BIN_DIR/bank
+    WD="--deadlock-timeout 30"
+    echo "== A3 bank =="
+
+    # Ordered transfers: sum preserved, no balance negative at any time (low-water mark), ok + rejected
+    # == T*X (exit 0, ok=1).
+    # A=2 is maximal contention; B=100 M=100 keeps balances near 0, so a check outside the locks
+    # would quickly overdraw an account; T=1 additionally compares with a sequential replay.
+    for t in 1 2 8 32; do
+        for a in 2 16 1000; do
+            check_csv "bank ordered T=$t A=$a B=1000 M=500" 1 bank ordered "$t" \
+                $TO "$K" --threads "$t" --accounts "$a" --transfers 20000 $WD --csv
+        done
+        check_csv "bank ordered T=$t A=4 B=100 M=100 (tight)" 1 bank ordered "$t" \
+            $TO "$K" --threads "$t" --accounts 4 --initial 100 --max-amount 100 --transfers 50000 $WD --csv
+    done
+    check_csv "bank ordered T=8 A=2 B=0 (everything rejected)" 1 bank ordered 8 \
+        $TO "$K" --threads 8 --accounts 2 --initial 0 --transfers 1000 $WD --csv
+    check_csv "bank ordered T=16 A=8 X=1e5 reps=3" 3 bank ordered 16 \
+        $TO "$K" --threads 16 --accounts 8 --transfers 1e5 --reps 3 $WD --csv
+
+    # Auditor: consistent snapshots (all locks in index order) while transfers run; every snapshot
+    # must have sum == A*B and min >= 0. audit-us 0 = back-to-back snapshots (most interleavings).
+    for t in 2 8; do
+        for a in 2 16; do
+            check_csv "bank audit T=$t A=$a audit-us=0" 1 bank ordered "$t" \
+                $TO "$K" --threads "$t" --accounts "$a" --initial 100 --max-amount 100 --transfers 20000 --audit --audit-us 0 $WD --csv
+        done
+    done
+    check_csv "bank audit T=4 A=1000 audit-us=100" 1 bank ordered 4 \
+        $TO "$K" --threads 4 --accounts 1000 --transfers 20000 --audit --audit-us 100 $WD --csv
+    out=$($TO "$K" --threads 8 --accounts 16 --transfers 50000 --audit --audit-us 0 $WD 2>&1) || true
+    snaps=$(sed -n 's/.* snapshots=\([0-9]*\) bad_snapshots=0 .*-> OK$/\1/p' <<<"$out")
+    if [[ -n $snaps && $snaps -ge 2 ]]; then pass "bank audit takes snapshots during the run ($snaps, all consistent)"
+    else fail "bank audit takes snapshots during the run" "$out"; fi
+
+    # Done monitor: main AND the auditor wait on done_cv, so a finishing worker must broadcast. With a
+    # 1 s snapshot period the auditor is almost always inside pthread_cond_timedwait when the last
+    # worker finishes; the run must still end promptly (signal instead of broadcast: either main misses
+    # the wake-up -> watchdog, or the auditor sleeps out its period -> wall >= 1 s).
+    walls=$($TO "$K" --threads 4 --accounts 8 --transfers 2000 --audit --audit-us 1000000 --reps 5 $WD --csv | cut -d, -f8 | sort -g | tail -n1)
+    if [[ -n $walls ]] && awk -v w="$walls" 'BEGIN { exit !(w < 0.5) }'; then pass "bank audit ends promptly after the last worker (max wall ${walls}s < 0.5s)"
+    else fail "bank audit ends promptly after the last worker" "max wall ${walls:-?}s (lost wake-up of main or auditor?)"; fi
+
+    # T=1 is deterministic: result must match the sequential replay; ordered and naive give the same.
+    for o in ordered naive; do
+        out=$($TO "$K" --threads 1 --accounts 5 --initial 50 --max-amount 60 --transfers 20000 --lock-order "$o" $WD 2>&1) || true
+        if grep -q 'proposals=20000 expected_proposals=20000 .* replay=match .*-> OK$' <<<"$out"; then pass "bank T=1 $o matches sequential replay"
+        else fail "bank T=1 $o matches sequential replay" "$out"; fi
+    done
+    # naive with ONE thread cannot deadlock (no second thread to wait for): it must complete.
+    check_csv "bank naive T=1 completes" 1 bank naive 1 $TO "$K" --lock-order naive --threads 1 --accounts 2 --transfers 20000 $WD --csv
+
+    # Human-readable mode.
+    out=$($TO "$K" --threads 4 --accounts 8 --initial 250 --transfers 1000 $WD 2>&1) || true
+    if grep -q 'sum=2000 expected=2000 min_balance=[0-9]* lowest_ever=[0-9]* ok=[0-9]* rejected=[0-9]* proposals=4000 expected_proposals=4000 snapshots=0 bad_snapshots=0 replay=n/a' <<<"$out" &&
+        grep -q -- '-> OK$' <<<"$out"; then pass "bank text output"; else fail "bank text output" "$out"; fi
+
+    # Proposals depend only on (seed, tid, A, M): identical for T=1/T=8, B=1000/B=0 (all rejected),
+    # ordered/naive and across reps; different for another seed or another thread.
+    dump() { $TO "$K" --dump-proposals "$1" --transfers 3000 --accounts 7 --max-amount 90 $WD "${@:2}" 2>/dev/null | grep '^proposal' | sed 's/^proposal tid=[0-9]* //' | md5sum; }
+    d_ref=$(dump 0 --threads 1)
+    d_t8=$(dump 0 --threads 8)
+    d_b0=$(dump 0 --threads 8 --initial 0)
+    d_nv=$(dump 0 --threads 1 --lock-order naive)
+    d_s2=$(dump 0 --threads 1 --seed 2)
+    d_t1=$(dump 1 --threads 2)
+    n_lines=$($TO "$K" --dump-proposals 0 --transfers 3000 --accounts 7 --threads 2 $WD | grep -c '^proposal tid=0 ' || true)
+    if [[ $n_lines -eq 3000 ]]; then pass "bank dump prints X proposals"; else fail "bank dump prints X proposals" "$n_lines lines"; fi
+    if [[ $d_ref == "$d_t8" && $d_ref == "$d_b0" && $d_ref == "$d_nv" ]]; then
+        pass "bank proposals reproducible (independent of T, balances/outcome, lock order)"
+    else fail "bank proposals reproducible" "$d_ref / $d_t8 / $d_b0 / $d_nv"; fi
+    if [[ $d_ref != "$d_s2" && $d_ref != "$d_t1" ]]; then pass "bank proposals differ for another seed / thread"
+    else fail "bank proposals differ for another seed / thread"; fi
+    bad=$($TO "$K" --dump-proposals 0 --transfers 3000 --accounts 7 --max-amount 90 --threads 1 $WD | awk '
+        /^proposal/ { split($4, f, "="); split($5, t, "="); split($6, m, "=");
+                      if (f[2] == t[2] || f[2] < 0 || f[2] >= 7 || t[2] < 0 || t[2] >= 7 || m[2] < 1 || m[2] > 90) n++ }
+        END { print n + 0 }')
+    if [[ $bad -eq 0 ]]; then pass "bank proposals in range (from != to, 1 <= amount <= M)"; else fail "bank proposals in range" "$bad bad"; fi
+
+    # Identical proposals in every rep, different interleavings: the ok count may vary (informational).
+    oks=$($TO "$K" --threads 8 --accounts 4 --initial 100 --max-amount 100 --transfers 20000 --reps 5 $WD | sed -n 's/.* ok=\([0-9]*\) .*/\1/p' | tr '\n' ' ')
+    info "bank T=8 A=4 B=100 M=100 X=20000, 5 reps with identical proposals: ok counts = $oks(informational)"
+
+    # Watchdog path (detection only): a long ordered run with a tiny timeout must be reported and end
+    # with exit 1 within the bound (deterministic way to exercise the code of the deadlock demo).
+    rc=0
+    out=$(timeout 20 "$K" --threads 2 --transfers 1e9 --deadlock-timeout 0.2 2>&1) || rc=$?
+    if [[ $rc -eq 1 ]] && grep -q 'DEADLOCK suspected after 0.200 s: 2 of 2 workers' <<<"$out"; then pass "bank watchdog reports and exits 1"
+    else fail "bank watchdog reports and exits 1" "exit $rc: $out"; fi
+
+    # CSV columns: bank,order,T,A,X,b=B;m=M;audit=0|1,rep,...; --reps prints R lines, rep 0..R-1.
+    line=$($TO "$K" --threads 3 --accounts 5 --transfers 100 --initial 7 --max-amount 9 --audit $WD --csv 2>&1 || true)
+    if [[ $(cut -d, -f1-7,10 <<<"$line") == "bank,ordered,3,5,100,b=7;m=9;audit=1,0,1" ]]; then pass "bank CSV columns"
+    else fail "bank CSV columns" "$line"; fi
+    reps=$($TO "$K" --threads 2 --transfers 100 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ')
+    if [[ $reps == "0 1 2 " ]]; then pass "bank rep column"; else fail "bank rep column" "$reps"; fi
+
+    # CLI contract.
+    expect_exit "bank --help"                 0 "$K" --help
+    expect_exit "bank accounts=1"             2 "$K" --accounts 1
+    expect_exit "bank threads=0"              2 "$K" --threads 0
+    expect_exit "bank transfers=0"            2 "$K" --transfers 0
+    expect_exit "bank max-amount=0"           2 "$K" --max-amount 0
+    expect_exit "bank negative initial"       2 "$K" --initial -1
+    expect_exit "bank bad lock order"         2 "$K" --lock-order random
+    expect_exit "bank negative timeout"       2 "$K" --deadlock-timeout -1
+    expect_exit "bank negative audit-us"      2 "$K" --audit-us -5
+    expect_exit "bank dump tid >= T"          2 "$K" --threads 2 --dump-proposals 2
+    expect_exit "bank dump with --csv"        2 "$K" --dump-proposals 0 --csv
+    expect_exit "bank dump X too large"       2 "$K" --dump-proposals 0 --transfers 1e8
+    expect_exit "bank unknown option"         2 "$K" --bogus
+    expect_exit "bank missing argument"       2 "$K" --accounts
+    expect_exit "bank stray argument"         2 "$K" extra
+else
+    fail "bank binary missing" "$BIN_DIR/bank (run make)"
+fi
+
 echo "== summary: $passes passed, $fails failed =="
 [[ $fails -eq 0 ]]

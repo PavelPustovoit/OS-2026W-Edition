@@ -50,6 +50,20 @@ void *xrealloc_at(void *ptr, size_t size, const char *file, int line)
     return p;
 }
 
+void *xaligned_alloc_at(size_t align, size_t nmemb, size_t size, const char *file, int line)
+{
+    if (nmemb != 0 && size > ((size_t)-1 - align) / nmemb) {
+        errno = ENOMEM; /* nmemb * size (+ rounding) would overflow */
+        die_errno("aligned_alloc", file, line);
+    }
+    size_t bytes = nmemb * size;
+    bytes = (bytes + align - 1) / align * align; /* C11: size must be a multiple of the alignment */
+    void *p = aligned_alloc(align, bytes ? bytes : align);
+    if (p == NULL)
+        die_errno("aligned_alloc", file, line);
+    return p;
+}
+
 static double read_clock(clockid_t id, const char *what)
 {
     struct timespec ts;

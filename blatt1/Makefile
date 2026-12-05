@@ -6,6 +6,7 @@
 #   make test        release build + functional test suite (tests/run_tests.sh)
 #   make tsan-test   TSan build + TSan runs of every program (tests/run_sanitizers.sh tsan)
 #   make sanitize    TSan + valgrind memcheck/helgrind/drd (tests/run_sanitizers.sh all)
+#   make deadlock-demo  A3 naive lock order demo + ordered control (tests/deadlock_demo.sh; NOT in `make test`)
 #   make check-tools list the available tools
 #   make clean
 #
@@ -33,13 +34,14 @@ BUILD := build
 MODES := release debug tsan
 
 # Programs and the modules (src/<name>.c) each one is linked from.
-PROGS := counter buffer
+PROGS := counter buffer bank
 counter_MODS := counter common spinlock
 buffer_MODS  := buffer bounded_buffer common
+bank_MODS    := bank accounts common
 
 # ---------------------------------------------------------------------------------------------
 
-.PHONY: all release debug tsan test tsan-test sanitize check-tools clean
+.PHONY: all release debug tsan test tsan-test sanitize deadlock-demo check-tools clean
 all: release
 
 release: $(addprefix $(BUILD)/release/,$(PROGS))
@@ -73,6 +75,9 @@ tsan-test: tsan
 
 sanitize: tsan debug
 	bash tests/run_sanitizers.sh all
+
+deadlock-demo: release debug
+	bash tests/deadlock_demo.sh
 
 check-tools:
 	@printf 'gcc:       '; if command -v gcc >/dev/null; then gcc --version 2>/dev/null | head -n1; else echo no; fi
