@@ -3,7 +3,7 @@
  *
  *  - CHECK_PT(call): every pthread_* call returns 0 or an error number; on error we print
  *    file:line, the call text and strerror(rc) and abort the program (exit code 1).
- *  - xmalloc / xcalloc / xrealloc: allocation that never returns NULL (aborts with a message instead).
+ *  - xmalloc / xcalloc / xrealloc / xaligned_alloc: allocation that never returns NULL (aborts with a message instead).
  *  - now_wall() / now_cpu(): CLOCK_MONOTONIC wall time and CLOCK_PROCESS_CPUTIME_ID CPU time in s.
  *  - parse_long / parse_double: strict option parsing (whole string, range checked).
  *  - start_gate: a one-shot start gate (mutex + 2 condition variables) so that all worker threads
@@ -46,6 +46,10 @@ void *xrealloc_at(void *ptr, size_t size, const char *file, int line);
 #define xmalloc(size)        xmalloc_at((size), __FILE__, __LINE__)
 #define xcalloc(nmemb, size) xcalloc_at((nmemb), (size), __FILE__, __LINE__)
 #define xrealloc(ptr, size)  xrealloc_at((ptr), (size), __FILE__, __LINE__)
+/* Aligned allocation (C11 aligned_alloc) of nmemb * size bytes, e.g. cache-line aligned arrays.
+ * align must be a power of two; the byte count is rounded up to a multiple of align. Free with free(). */
+void *xaligned_alloc_at(size_t align, size_t nmemb, size_t size, const char *file, int line);
+#define xaligned_alloc(align, nmemb, size) xaligned_alloc_at((align), (nmemb), (size), __FILE__, __LINE__)
 
 /* Clocks in seconds. */
 double now_wall(void); /* CLOCK_MONOTONIC */

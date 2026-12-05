@@ -87,7 +87,10 @@ prog,variant,threads,param1,param2,param3,rep,wall_s,cpu_s,ok
 ```
 * `counter`: param1 = N, param2 = –, param3 = –
 * `grid`: param1 = size, param2 = iters, param3 = `imb=F;work=W`
-* `buffer` / `bank` / `barrier_test` print the same columns (unused params are `-`).
+* `buffer`: variant = `cond`, threads = P+K, param1 = C, param2 = `p=P;k=K`, param3 = `m=M;j=J`
+* `bank`: variant = `ordered|naive`, threads = T (workers; the auditor is not counted), param1 = A,
+  param2 = X (proposals per thread), param3 = `b=B;m=M;audit=0|1`
+* `barrier_test` prints the same columns (unused params are `-`).
 * `ok` = 1 if the run's correctness check passed. The analysis **drops and reports** rows with `ok=0`.
 
 ## 6. Design per task (with the correctness arguments the report needs)
@@ -295,3 +298,45 @@ Decisions made during implementation (M2, A2 `buffer`):
   intended unlocked read of `bb.count` (stack) and `bb.buf[0]` (heap) that TSan, Helgrind and DRD must report.
 * **R2-1 (A1 review)**: `counter` and `buffer` call `fflush(stdout)` after each rep's line, so finished reps survive a
   later `_exit` in `die_pt`.
+
+Decisions made during implementation (M3, A3 `bank`):
+* **Module split**: the account primitive (struct, `bank_transfer`, `bank_snapshot`, correctness and deadlock argument)
+  lives in `src/accounts.{h,c}`; `src/bank.c` is the driver (proposals, threads, watchdog, checks). Same pattern as
+  `bounded_buffer` / `buffer`, so the primitive can be reviewed on its own and linked into the negative control
+  `tests/bank_race_control.c`. Accounts are `_Alignas(64)` (one cache line each), allocated with the new helper
+  `xaligned_alloc` (C11 `aligned_alloc`) in `common`.
+* **CSV columns**: `bank,ordered|naive,T,A,X,b=B;m=M;audit=0|1,rep,wall_s,cpu_s,ok` (also in §5).
+* **Same proposals in every rep**: the per-thread seed is `rng_seed_for_thread(--seed, tid)` without the rep number, so
+  all reps run identical proposal lists and differences between reps (ok count, time) come from the interleaving only
+  (E3a). The proposal list of a thread depends only on (seed, tid, A, M), not on T, B, the lock order or outcomes.
+* **`--dump-proposals TID`** records the proposals of thread TID during the real (rep 0) run in a private array and
+  prints them after the timed region (`proposal tid=.. i=.. from=.. to=.. amount=..`). Not allowed with `--csv`;
+  X <= 1e7.
+* **`to != from`** is drawn without a redraw loop: `to = (from + 1 + r % (A-1)) % A` (fixed number of draws).
+* **Done monitor + watchdog**: workers increment `finished` under `done_m` and broadcast `done_cv`; main waits for
+  `finished == T` (instead of joining directly) so that `--deadlock-timeout S` can use `pthread_cond_timedwait`
+  (CLOCK_REALTIME, the default clock of a condition variable; `pthread_condattr_setclock` is avoided because it is
+  outside the allowed `pthread_cond_*` API). On timeout main prints `DEADLOCK suspected ...`, shows which of the first
+  16 accounts are locked (`pthread_mutex_trylock` -> EBUSY) and calls `_exit(1)`. Detection only. Default `S`: 0 (off)
+  for ordered, 5 s for naive; `--deadlock-timeout 0` switches it off explicitly (used for the gdb backtrace).
+  `--deadlock-timeout` accepts fractional seconds; `make test` uses a 0.2 s watchdog on a long ordered run to exercise
+  the detection path deterministically.
+* **Auditor pacing (`--audit-us U`, default 1000)**: the auditor waits on `done_cv` with a deadline U µs ahead; the
+  timeout only sets the snapshot period (U = 0: back-to-back snapshots). It also takes one final snapshot after all
+  workers finished. The auditor is part of the timed region when `--audit` is given (`audit=1` in the CSV).
+* **Low-water mark `lowest` per account** (under the account lock, updated after each debit): "no negative balance"
+  is checked at every instant, not only in the final state. Mutation testing showed why: a check outside the locks
+  overdraws accounts transiently, but later credits repair them, so the final `min >= 0` alone missed it (only the
+  auditor caught it); with `lowest` it fails 10/10 runs.
+* **Done monitor uses broadcast** (main and the auditor wait on the same condition). `make test` checks that a run with
+  a 1 s snapshot period still ends within 0.5 s (a `signal` would leave main or the auditor waiting).
+* **Extra checks**: T = 1 is deterministic, so its final balances and ok count are compared with a sequential replay of
+  the same proposals (no threads, no locks). `bank_destroy` would fail with EBUSY (exit 1) if any account were still
+  locked (catches a missing unlock).
+* **Sanitizers**: TSan's deadlock detector supports at most 64 mutexes held at once by one thread and the auditor holds
+  all A: TSan audit runs use A <= 32, one A = 200 run sets `detect_deadlocks=0`. Negative controls: naive order with
+  T = 1 (TSan: lock-order-inversion, Helgrind: lock order violated) and `tests/bank_race_control.c` (unlocked read of
+  balances; TSan, Helgrind, DRD).
+* **Deadlock demo** (`tests/deadlock_demo.sh`, not in `make test`): RUNS naive runs (A=2, T=2, X=1e6, watchdog
+  TIMEOUT_S) + RUNS ordered control runs, each bounded by `timeout`; `BT_LOG=path` saves a gdb `thread apply all bt`
+  (the demo runs as gdb's child because Yama `ptrace_scope=1` forbids attaching; the script stops it with SIGUSR1).
