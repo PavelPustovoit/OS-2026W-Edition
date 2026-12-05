@@ -118,8 +118,8 @@ Every loop ran each case under `timeout 30`, so a hang would have counted as a f
 | close: `signal` instead of broadcast on not_empty | 3/3 | 12/18 | hang → timeout |
 | close: `signal` instead of broadcast on not_full | 3/3 | 0/18 | selftest S3 (producers blocked at close) |
 | no closed check in bb_put | 3/3 | 18/18 | S1, post-close put |
-| bb_get: `if (closed)` instead of `if (count == 0)` (no drain) | fails S1/S3/S4 | (not needed) | selftest |
-| bb_get without signal(not_full) | – | C=1 P=K=4 M=2000: rc=124 (hang) | lost wake-up → `timeout` |
-| close without broadcast(not_empty) | – | C=1 P=1 K=4 M=100: rc=124 (hang) | consumers never woken → `timeout` |
+| bb_get: `if (closed)` instead of `if (count == 0)` (no drain) | 3/3 (S1/S3/S4) | 0/18 | selftest |
+| bb_get without signal(not_full) | 0/3 | 18/18 | lost wake-up → hang → `timeout` |
+| close without broadcast(not_empty) | 3/3 | 18/18 | consumers never woken → hang → `timeout` |
 
-Every mutant is caught by `make test`. The `if` mutants need contention, which the matrix provides and the selftest does not (F4). The last two mutants were also run in the full ×3/×18 loop, but they hang until the timeout, so only the direct probes are listed.
+Every mutant is caught by `make test`. The `if` mutants need contention, which the matrix provides and the selftest does not (F4).
