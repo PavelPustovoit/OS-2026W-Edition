@@ -1,6 +1,6 @@
 ---
 title: "Betriebssysteme WS 2026/27 – Übungsblatt 1: Nebenläufigkeit mit POSIX Threads"
-author: "<Name>"
+author: "Pavlo Pustovoit"
 date: "06.12.2026"
 lang: de
 fontsize: 10pt
