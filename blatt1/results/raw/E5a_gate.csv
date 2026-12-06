@@ -1,0 +1,13 @@
+prog,variant,threads,param1,param2,param3,rep,wall_s,cpu_s,ok,exp_id,config_id,pair_id,bench_rep,role,timestamp,cmd
+counter,mutex,1,10000000,-,-,0,0.174643956,0.172151038,1,E5a,counter|mutex|T=1|N=10000000,T=1|N=10000000,0,gate,2026-12-06T13:56:58,build/release/counter --csv --reps 1 --variant mutex --threads 1 --n 10000000
+counter,spin,1,10000000,-,-,0,0.075093327,0.074721866,1,E5a,counter|spin|T=1|N=10000000,T=1|N=10000000,0,gate,2026-12-06T13:56:58,build/release/counter --csv --reps 1 --variant spin --threads 1 --n 10000000
+counter,mutex,8,1000000,-,-,0,0.562542116,2.877896065,1,E5a,counter|mutex|T=8|N=1000000,T=8|N=1000000,0,gate,2026-12-06T13:56:58,build/release/counter --csv --reps 1 --variant mutex --threads 8 --n 1000000
+counter,spin,8,1000000,-,-,0,0.495525435,3.525600940,1,E5a,counter|spin|T=8|N=1000000,T=8|N=1000000,0,gate,2026-12-06T13:56:58,build/release/counter --csv --reps 1 --variant spin --threads 8 --n 1000000
+counter,mutex,16,1000000,-,-,0,1.382528792,10.727284141,1,E5a,counter|mutex|T=16|N=1000000,T=16|N=1000000,0,gate,2026-12-06T13:56:59,build/release/counter --csv --reps 1 --variant mutex --threads 16 --n 1000000
+counter,spin,16,1000000,-,-,0,2.356656032,18.497193418,1,E5a,counter|spin|T=16|N=1000000,T=16|N=1000000,0,gate,2026-12-06T13:57:00,build/release/counter --csv --reps 1 --variant spin --threads 16 --n 1000000
+counter,mutex,1,10000000,-,-,0,0.284242594,0.284522371,1,E5a,counter|mutex|T=1|N=10000000,T=1|N=10000000,0,warmup,2026-12-06T13:57:03,build/release/counter --csv --reps 1 --variant mutex --threads 1 --n 10000000
+counter,spin,1,10000000,-,-,0,0.084917750,0.082425174,1,E5a,counter|spin|T=1|N=10000000,T=1|N=10000000,0,warmup,2026-12-06T13:57:03,build/release/counter --csv --reps 1 --variant spin --threads 1 --n 10000000
+counter,mutex,8,1000000,-,-,0,0.575513633,2.972225602,1,E5a,counter|mutex|T=8|N=1000000,T=8|N=1000000,0,warmup,2026-12-06T13:57:03,build/release/counter --csv --reps 1 --variant mutex --threads 8 --n 1000000
+counter,spin,8,1000000,-,-,0,0.578517389,4.455112230,1,E5a,counter|spin|T=8|N=1000000,T=8|N=1000000,0,warmup,2026-12-06T13:57:04,build/release/counter --csv --reps 1 --variant spin --threads 8 --n 1000000
+counter,mutex,16,1000000,-,-,0,1.398064096,10.417660807,1,E5a,counter|mutex|T=16|N=1000000,T=16|N=1000000,0,warmup,2026-12-06T13:57:04,build/release/counter --csv --reps 1 --variant mutex --threads 16 --n 1000000
+counter,spin,16,1000000,-,-,0,2.281105551,17.442493713,1,E5a,counter|spin|T=16|N=1000000,T=16|N=1000000,0,warmup,2026-12-06T13:57:06,build/release/counter --csv --reps 1 --variant spin --threads 16 --n 1000000

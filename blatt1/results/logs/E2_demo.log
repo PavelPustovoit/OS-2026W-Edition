@@ -1,0 +1,180 @@
+### 2026-12-06T13:45:35 buffer|C=1|p=1|k=1|j=0
+$ build/release/buffer --capacity 1 --producers 1 --consumers 1 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=1 P=1 K=1 M=10000 jitter=0us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=9926 not_empty=9918) wall=0.490793 s cpu=0.393513 s -> OK
+
+### 2026-12-06T13:45:35 buffer|C=1|p=1|k=1|j=50
+$ build/release/buffer --capacity 1 --producers 1 --consumers 1 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=1 P=1 K=1 M=10000 jitter=50us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=1025 not_empty=1191) wall=1.041246 s cpu=0.173765 s -> OK
+
+### 2026-12-06T13:45:36 buffer|C=1|p=1|k=4|j=0
+$ build/release/buffer --capacity 1 --producers 1 --consumers 4 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=1 P=1 K=4 M=10000 jitter=0us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=8274 not_empty=9620) wall=0.474289 s cpu=0.427578 s -> OK
+
+### 2026-12-06T13:45:37 buffer|C=1|p=1|k=4|j=50
+$ build/release/buffer --capacity 1 --producers 1 --consumers 4 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=1 P=1 K=4 M=10000 jitter=50us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=7 not_empty=10003) wall=1.141739 s cpu=0.399660 s -> OK
+
+### 2026-12-06T13:45:38 buffer|C=1|p=4|k=1|j=0
+$ build/release/buffer --capacity 1 --producers 4 --consumers 1 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=1 P=4 K=1 M=10000 jitter=0us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=39531 not_empty=36501) wall=1.938253 s cpu=1.639024 s -> OK
+
+### 2026-12-06T13:45:40 buffer|C=1|p=4|k=1|j=50
+$ build/release/buffer --capacity 1 --producers 4 --consumers 1 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=1 P=4 K=1 M=10000 jitter=50us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=39885 not_empty=27) wall=4.662074 s cpu=1.630307 s -> OK
+
+### 2026-12-06T13:45:45 buffer|C=1|p=4|k=4|j=0
+$ build/release/buffer --capacity 1 --producers 4 --consumers 4 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=1 P=4 K=4 M=10000 jitter=0us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=34543 not_empty=34593) wall=1.885177 s cpu=2.009871 s -> OK
+
+### 2026-12-06T13:45:46 buffer|C=1|p=4|k=4|j=50
+$ build/release/buffer --capacity 1 --producers 4 --consumers 4 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=1 P=4 K=4 M=10000 jitter=50us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=16048 not_empty=16510) wall=1.642106 s cpu=2.358009 s -> OK
+
+### 2026-12-06T13:45:48 buffer|C=1|p=8|k=2|j=0
+$ build/release/buffer --capacity 1 --producers 8 --consumers 2 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=1 P=8 K=2 M=10000 jitter=0us rep=0: expected=80000 consumed=80000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=77376 not_empty=71241) wall=3.923310 s cpu=3.620676 s -> OK
+
+### 2026-12-06T13:45:52 buffer|C=1|p=8|k=2|j=50
+$ build/release/buffer --capacity 1 --producers 8 --consumers 2 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=1 P=8 K=2 M=10000 jitter=50us rep=0: expected=80000 consumed=80000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=79956 not_empty=5372) wall=5.128529 s cpu=4.061310 s -> OK
+
+### 2026-12-06T13:45:57 buffer|C=1|p=2|k=8|j=0
+$ build/release/buffer --capacity 1 --producers 2 --consumers 8 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=1 P=2 K=8 M=10000 jitter=0us rep=0: expected=20000 consumed=20000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=17514 not_empty=19139) wall=0.967764 s cpu=0.903962 s -> OK
+
+### 2026-12-06T13:45:58 buffer|C=1|p=2|k=8|j=50
+$ build/release/buffer --capacity 1 --producers 2 --consumers 8 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=1 P=2 K=8 M=10000 jitter=50us rep=0: expected=20000 consumed=20000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=1309 not_empty=20007) wall=1.284134 s cpu=1.002484 s -> OK
+
+### 2026-12-06T13:45:59 buffer|C=2|p=1|k=1|j=0
+$ build/release/buffer --capacity 2 --producers 1 --consumers 1 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=2 P=1 K=1 M=10000 jitter=0us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=4949 not_empty=4965) wall=0.261421 s cpu=0.209268 s -> OK
+
+### 2026-12-06T13:46:00 buffer|C=2|p=1|k=1|j=50
+$ build/release/buffer --capacity 2 --producers 1 --consumers 1 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=2 P=1 K=1 M=10000 jitter=50us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=625 not_empty=630) wall=1.007287 s cpu=0.148184 s -> OK
+
+### 2026-12-06T13:46:01 buffer|C=2|p=1|k=4|j=0
+$ build/release/buffer --capacity 2 --producers 1 --consumers 4 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=2 P=1 K=4 M=10000 jitter=0us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=1793 not_empty=5971) wall=0.303482 s cpu=0.454271 s -> OK
+
+### 2026-12-06T13:46:01 buffer|C=2|p=1|k=4|j=50
+$ build/release/buffer --capacity 2 --producers 1 --consumers 4 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=2 P=1 K=4 M=10000 jitter=50us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=0 not_empty=10003) wall=1.192088 s cpu=0.419120 s -> OK
+
+### 2026-12-06T13:46:02 buffer|C=2|p=4|k=1|j=0
+$ build/release/buffer --capacity 2 --producers 4 --consumers 1 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=2 P=4 K=1 M=10000 jitter=0us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=29130 not_empty=4641) wall=1.268325 s cpu=1.746165 s -> OK
+
+### 2026-12-06T13:46:03 buffer|C=2|p=4|k=1|j=50
+$ build/release/buffer --capacity 2 --producers 4 --consumers 1 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=2 P=4 K=1 M=10000 jitter=50us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=39946 not_empty=1) wall=4.656802 s cpu=1.605496 s -> OK
+
+### 2026-12-06T13:46:08 buffer|C=2|p=4|k=4|j=0
+$ build/release/buffer --capacity 2 --producers 4 --consumers 4 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=2 P=4 K=4 M=10000 jitter=0us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=13965 not_empty=14390) wall=0.976529 s cpu=1.826409 s -> OK
+
+### 2026-12-06T13:46:09 buffer|C=2|p=4|k=4|j=50
+$ build/release/buffer --capacity 2 --producers 4 --consumers 4 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=2 P=4 K=4 M=10000 jitter=50us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=7224 not_empty=7796) wall=1.313307 s cpu=1.478155 s -> OK
+
+### 2026-12-06T13:46:10 buffer|C=2|p=8|k=2|j=0
+$ build/release/buffer --capacity 2 --producers 8 --consumers 2 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=2 P=8 K=2 M=10000 jitter=0us rep=0: expected=80000 consumed=80000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=39433 not_empty=18248) wall=1.989361 s cpu=3.830159 s -> OK
+
+### 2026-12-06T13:46:12 buffer|C=2|p=8|k=2|j=50
+$ build/release/buffer --capacity 2 --producers 8 --consumers 2 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=2 P=8 K=2 M=10000 jitter=50us rep=0: expected=80000 consumed=80000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=79930 not_empty=65) wall=5.018756 s cpu=3.968161 s -> OK
+
+### 2026-12-06T13:46:17 buffer|C=2|p=2|k=8|j=0
+$ build/release/buffer --capacity 2 --producers 2 --consumers 8 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=2 P=2 K=8 M=10000 jitter=0us rep=0: expected=20000 consumed=20000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=4584 not_empty=9579) wall=0.487941 s cpu=0.932180 s -> OK
+
+### 2026-12-06T13:46:18 buffer|C=2|p=2|k=8|j=50
+$ build/release/buffer --capacity 2 --producers 2 --consumers 8 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=2 P=2 K=8 M=10000 jitter=50us rep=0: expected=20000 consumed=20000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=7 not_empty=20007) wall=1.266350 s cpu=1.004176 s -> OK
+
+### 2026-12-06T13:46:19 buffer|C=16|p=1|k=1|j=0
+$ build/release/buffer --capacity 16 --producers 1 --consumers 1 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=16 P=1 K=1 M=10000 jitter=0us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=625 not_empty=625) wall=0.030700 s cpu=0.025428 s -> OK
+
+### 2026-12-06T13:46:19 buffer|C=16|p=1|k=1|j=50
+$ build/release/buffer --capacity 16 --producers 1 --consumers 1 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=16 P=1 K=1 M=10000 jitter=50us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=58 not_empty=113) wall=0.973113 s cpu=0.125182 s -> OK
+
+### 2026-12-06T13:46:20 buffer|C=16|p=1|k=4|j=0
+$ build/release/buffer --capacity 16 --producers 1 --consumers 4 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=16 P=1 K=4 M=10000 jitter=0us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=404 not_empty=3919) wall=0.144347 s cpu=0.200839 s -> OK
+
+### 2026-12-06T13:46:20 buffer|C=16|p=1|k=4|j=50
+$ build/release/buffer --capacity 16 --producers 1 --consumers 4 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=16 P=1 K=4 M=10000 jitter=50us rep=0: expected=10000 consumed=10000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=0 not_empty=10003) wall=1.161828 s cpu=0.403547 s -> OK
+
+### 2026-12-06T13:46:21 buffer|C=16|p=4|k=1|j=0
+$ build/release/buffer --capacity 16 --producers 4 --consumers 1 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=16 P=4 K=1 M=10000 jitter=0us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=13993 not_empty=1946) wall=0.558784 s cpu=0.749020 s -> OK
+
+### 2026-12-06T13:46:22 buffer|C=16|p=4|k=1|j=50
+$ build/release/buffer --capacity 16 --producers 4 --consumers 1 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=16 P=4 K=1 M=10000 jitter=50us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=39696 not_empty=1) wall=4.706034 s cpu=1.634265 s -> OK
+
+### 2026-12-06T13:46:27 buffer|C=16|p=4|k=4|j=0
+$ build/release/buffer --capacity 16 --producers 4 --consumers 4 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=16 P=4 K=4 M=10000 jitter=0us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=3475 not_empty=3650) wall=0.243431 s cpu=0.458137 s -> OK
+
+### 2026-12-06T13:46:27 buffer|C=16|p=4|k=4|j=50
+$ build/release/buffer --capacity 16 --producers 4 --consumers 4 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=16 P=4 K=4 M=10000 jitter=50us rep=0: expected=40000 consumed=40000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=1014 not_empty=1518) wall=1.093864 s cpu=0.833653 s -> OK
+
+### 2026-12-06T13:46:28 buffer|C=16|p=8|k=2|j=0
+$ build/release/buffer --capacity 16 --producers 8 --consumers 2 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=16 P=8 K=2 M=10000 jitter=0us rep=0: expected=80000 consumed=80000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=11358 not_empty=4820) wall=0.554863 s cpu=1.035225 s -> OK
+
+### 2026-12-06T13:46:29 buffer|C=16|p=8|k=2|j=50
+$ build/release/buffer --capacity 16 --producers 8 --consumers 2 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=16 P=8 K=2 M=10000 jitter=50us rep=0: expected=80000 consumed=80000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=79895 not_empty=2) wall=5.083461 s cpu=4.015524 s -> OK
+
+### 2026-12-06T13:46:34 buffer|C=16|p=2|k=8|j=0
+$ build/release/buffer --capacity 16 --producers 2 --consumers 8 --items 10000 --jitter-us 0 --seed 1
+rc=0 status=done
+buffer C=16 P=2 K=8 M=10000 jitter=0us rep=0: expected=20000 consumed=20000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=1159 not_empty=2846) wall=0.152645 s cpu=0.299989 s -> OK
+
+### 2026-12-06T13:46:34 buffer|C=16|p=2|k=8|j=50
+$ build/release/buffer --capacity 16 --producers 2 --consumers 8 --items 10000 --jitter-us 50 --seed 1
+rc=0 status=done
+buffer C=16 P=2 K=8 M=10000 jitter=50us rep=0: expected=20000 consumed=20000 missing=0 duplicates=0 out_of_range=0 fifo_violations=0 early_ends=0 rejected_puts=0 put_after_close=BB_CLOSED get_after_close=BB_CLOSED waits(not_full=0 not_empty=20007) wall=1.268666 s cpu=0.998304 s -> OK
+

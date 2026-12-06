@@ -1,0 +1,39 @@
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+[New Thread 0x7ffff7bff640 (LWP 2384193)]
+[New Thread 0x7ffff73fe640 (LWP 2384194)]
+
+Thread 1 "bank" received signal SIGUSR1, User defined signal 1.
+__futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0x7fffffffcc60) at ./nptl/futex-internal.c:57
+57	./nptl/futex-internal.c: No such file or directory.
+
+Thread 3 (Thread 0x7ffff73fe640 (LWP 2384194) "bank"):
+#0  futex_wait (private=0, expected=2, futex_word=0x55555555f050) at ../sysdeps/nptl/futex-internal.h:146
+#1  __GI___lll_lock_wait (futex=futex@entry=0x55555555f050, private=0) at ./nptl/lowlevellock.c:49
+#2  0x00007ffff7c97f22 in lll_mutex_lock_optimized (mutex=0x55555555f050) at ./nptl/pthread_mutex_lock.c:48
+#3  ___pthread_mutex_lock (mutex=0x55555555f050) at ./nptl/pthread_mutex_lock.c:93
+#4  0x0000555555558988 in bank_transfer (b=0x7fffffffcb60, from=1, to=0, amount=237, order=LOCK_NAIVE) at src/accounts.c:50
+#5  0x00005555555568b2 in worker_main (arg=0x55555555f3d0) at src/bank.c:171
+#6  0x00007ffff7c949e3 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:442
+#7  0x00007ffff7d26860 in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:81
+
+Thread 2 (Thread 0x7ffff7bff640 (LWP 2384193) "bank"):
+#0  futex_wait (private=0, expected=2, futex_word=0x55555555f090) at ../sysdeps/nptl/futex-internal.h:146
+#1  __GI___lll_lock_wait (futex=futex@entry=0x55555555f090, private=0) at ./nptl/lowlevellock.c:49
+#2  0x00007ffff7c97f22 in lll_mutex_lock_optimized (mutex=0x55555555f090) at ./nptl/pthread_mutex_lock.c:48
+#3  ___pthread_mutex_lock (mutex=0x55555555f090) at ./nptl/pthread_mutex_lock.c:93
+#4  0x0000555555558988 in bank_transfer (b=0x7fffffffcb60, from=0, to=1, amount=416, order=LOCK_NAIVE) at src/accounts.c:50
+#5  0x00005555555568b2 in worker_main (arg=0x55555555f3a0) at src/bank.c:171
+#6  0x00007ffff7c949e3 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:442
+#7  0x00007ffff7d26860 in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:81
+
+Thread 1 (Thread 0x7ffff7fae740 (LWP 2384187) "bank"):
+#0  __futex_abstimed_wait_common64 (private=0, cancel=true, abstime=0x0, op=393, expected=0, futex_word=0x7fffffffcc60) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=true, private=0, abstime=0x0, clockid=0, expected=0, futex_word=0x7fffffffcc60) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=futex_word@entry=0x7fffffffcc60, expected=expected@entry=0, clockid=clockid@entry=0, abstime=abstime@entry=0x0, private=private@entry=0) at ./nptl/futex-internal.c:139
+#3  0x00007ffff7c93961 in __pthread_cond_wait_common (abstime=0x0, clockid=0, mutex=0x7fffffffcc10, cond=0x7fffffffcc38) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_wait (cond=0x7fffffffcc38, mutex=0x7fffffffcc10) at ./nptl/pthread_cond_wait.c:627
+#5  0x00005555555574cf in run_once (cfg=0x7fffffffcd00, rep=0, res=0x7fffffffcd60) at src/bank.c:315
+#6  0x000055555555845f in main (argc=11, argv=0x7fffffffcf08) at src/bank.c:555
+Kill the program being debugged? (y or n) [answered Y; input not from terminal]
+[Inferior 1 (process 2384187) killed]

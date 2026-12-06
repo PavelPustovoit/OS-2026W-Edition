@@ -1,0 +1,209 @@
+[13:45:01] bench.py mode=minimal R=10 timeout=60.0 seed=20261206 P=8 C=4 exps=E1,E1race,E2,E3,E4a,E4b,E5a,E5b load1=0.16
+[13:45:01] E1: 8 configs, R=10; 0 complete, 8 to run; load1=0.16
+[13:45:01] E1 gate counter|mutex|T=1|N=10000000: ok=1 wall=0.207645009
+[13:45:01] E1 gate counter|local|T=1|N=200000000: ok=1 wall=0.074725753
+[13:45:01] E1 gate counter|mutex|T=2|N=1000000: ok=1 wall=0.161518800
+[13:45:01] E1 gate counter|local|T=2|N=200000000: ok=1 wall=0.128134541
+[13:45:02] E1 gate counter|mutex|T=8|N=1000000: ok=1 wall=0.667694547
+[13:45:02] E1 gate counter|local|T=8|N=200000000: ok=1 wall=0.123703716
+[13:45:04] E1 gate counter|mutex|T=16|N=1000000: ok=1 wall=1.373654645
+[13:45:04] E1 gate counter|local|T=16|N=200000000: ok=1 wall=0.235283509
+[13:45:10] E1 [10/80] counter|mutex|T=2|N=1000000 rep 4: wall=0.2196s  (3s in E1)
+[13:45:16] E1 [20/80] counter|mutex|T=16|N=1000000 rep 7: wall=1.3291s  (9s in E1)
+[13:45:19] E1 [30/80] counter|mutex|T=8|N=1000000 rep 1: wall=0.5256s  (13s in E1)
+[13:45:23] E1 [40/80] counter|mutex|T=16|N=1000000 rep 0: wall=1.3738s  (16s in E1)
+[13:45:25] E1 [50/80] counter|mutex|T=2|N=1000000 rep 7: wall=0.1568s  (18s in E1)
+[13:45:28] E1 [60/80] counter|local|T=2|N=200000000 rep 6: wall=0.0803s  (21s in E1)
+[13:45:32] E1 [70/80] counter|local|T=1|N=200000000 rep 1: wall=0.0763s  (25s in E1)
+[13:45:35] E1 [80/80] counter|mutex|T=2|N=1000000 rep 0: wall=0.1391s  (28s in E1)
+[13:45:35] E1: done in 28s; load1=6.82
+[13:45:35] E1race: 20 demo runs; load1=6.82
+[13:45:35] E1race race|T=2|run=0: rc=0 done 
+[13:45:35] E1race race|T=2|run=1: rc=0 done 
+[13:45:35] E1race race|T=2|run=2: rc=0 done 
+[13:45:35] E1race race|T=2|run=3: rc=0 done 
+[13:45:35] E1race race|T=2|run=4: rc=0 done 
+[13:45:35] E1race race|T=2|run=5: rc=0 done 
+[13:45:35] E1race race|T=2|run=6: rc=0 done 
+[13:45:35] E1race race|T=2|run=7: rc=0 done 
+[13:45:35] E1race race|T=2|run=8: rc=0 done 
+[13:45:35] E1race race|T=2|run=9: rc=0 done 
+[13:45:35] E1race race|T=8|run=0: rc=0 done 
+[13:45:35] E1race race|T=8|run=1: rc=0 done 
+[13:45:35] E1race race|T=8|run=2: rc=0 done 
+[13:45:35] E1race race|T=8|run=3: rc=0 done 
+[13:45:35] E1race race|T=8|run=4: rc=0 done 
+[13:45:35] E1race race|T=8|run=5: rc=0 done 
+[13:45:35] E1race race|T=8|run=6: rc=0 done 
+[13:45:35] E1race race|T=8|run=7: rc=0 done 
+[13:45:35] E1race race|T=8|run=8: rc=0 done 
+[13:45:35] E1race race|T=8|run=9: rc=0 done 
+[13:45:35] E1race: done; load1=6.82
+[13:45:35] E2: 36 demo runs; load1=6.82
+[13:45:35] E2 buffer|C=1|p=1|k=1|j=0: rc=0 done OK
+[13:45:36] E2 buffer|C=1|p=1|k=1|j=50: rc=0 done OK
+[13:45:37] E2 buffer|C=1|p=1|k=4|j=0: rc=0 done OK
+[13:45:38] E2 buffer|C=1|p=1|k=4|j=50: rc=0 done OK
+[13:45:40] E2 buffer|C=1|p=4|k=1|j=0: rc=0 done OK
+[13:45:45] E2 buffer|C=1|p=4|k=1|j=50: rc=0 done OK
+[13:45:46] E2 buffer|C=1|p=4|k=4|j=0: rc=0 done OK
+[13:45:48] E2 buffer|C=1|p=4|k=4|j=50: rc=0 done OK
+[13:45:52] E2 buffer|C=1|p=8|k=2|j=0: rc=0 done OK
+[13:45:57] E2 buffer|C=1|p=8|k=2|j=50: rc=0 done OK
+[13:45:58] E2 buffer|C=1|p=2|k=8|j=0: rc=0 done OK
+[13:45:59] E2 buffer|C=1|p=2|k=8|j=50: rc=0 done OK
+[13:46:00] E2 buffer|C=2|p=1|k=1|j=0: rc=0 done OK
+[13:46:01] E2 buffer|C=2|p=1|k=1|j=50: rc=0 done OK
+[13:46:01] E2 buffer|C=2|p=1|k=4|j=0: rc=0 done OK
+[13:46:02] E2 buffer|C=2|p=1|k=4|j=50: rc=0 done OK
+[13:46:03] E2 buffer|C=2|p=4|k=1|j=0: rc=0 done OK
+[13:46:08] E2 buffer|C=2|p=4|k=1|j=50: rc=0 done OK
+[13:46:09] E2 buffer|C=2|p=4|k=4|j=0: rc=0 done OK
+[13:46:10] E2 buffer|C=2|p=4|k=4|j=50: rc=0 done OK
+[13:46:12] E2 buffer|C=2|p=8|k=2|j=0: rc=0 done OK
+[13:46:17] E2 buffer|C=2|p=8|k=2|j=50: rc=0 done OK
+[13:46:18] E2 buffer|C=2|p=2|k=8|j=0: rc=0 done OK
+[13:46:19] E2 buffer|C=2|p=2|k=8|j=50: rc=0 done OK
+[13:46:19] E2 buffer|C=16|p=1|k=1|j=0: rc=0 done OK
+[13:46:20] E2 buffer|C=16|p=1|k=1|j=50: rc=0 done OK
+[13:46:20] E2 buffer|C=16|p=1|k=4|j=0: rc=0 done OK
+[13:46:21] E2 buffer|C=16|p=1|k=4|j=50: rc=0 done OK
+[13:46:22] E2 buffer|C=16|p=4|k=1|j=0: rc=0 done OK
+[13:46:27] E2 buffer|C=16|p=4|k=1|j=50: rc=0 done OK
+[13:46:27] E2 buffer|C=16|p=4|k=4|j=0: rc=0 done OK
+[13:46:28] E2 buffer|C=16|p=4|k=4|j=50: rc=0 done OK
+[13:46:29] E2 buffer|C=16|p=8|k=2|j=0: rc=0 done OK
+[13:46:34] E2 buffer|C=16|p=8|k=2|j=50: rc=0 done OK
+[13:46:34] E2 buffer|C=16|p=2|k=8|j=0: rc=0 done OK
+[13:46:35] E2 buffer|C=16|p=2|k=8|j=50: rc=0 done OK
+[13:46:35] E2: done; load1=4.12
+[13:46:35] E3: 15 demo runs; load1=4.12
+[13:46:35] E3 E3a|T=8|run=0: rc=0 done OK
+[13:46:36] E3 E3a|T=8|run=1: rc=0 done OK
+[13:46:36] E3 E3a|T=8|run=2: rc=0 done OK
+[13:46:36] E3 E3a|T=8|run=3: rc=0 done OK
+[13:46:36] E3 E3a|T=8|run=4: rc=0 done OK
+[13:46:36] E3 E3a|T=8|run=5: rc=0 done OK
+[13:46:36] E3 E3a|T=8|run=6: rc=0 done OK
+[13:46:37] E3 E3a|T=8|run=7: rc=0 done OK
+[13:46:37] E3 E3a|T=8|run=8: rc=0 done OK
+[13:46:37] E3 E3a|T=8|run=9: rc=0 done OK
+[13:46:37] E3 E3b|seed1-T8-a: rc=0 done OK
+[13:46:37] E3 E3b|seed1-T8-b: rc=0 done OK
+[13:46:38] E3 E3b|seed1-T2: rc=0 done OK
+[13:46:38] E3 E3b|seed2-T8: rc=0 done OK
+[13:47:36] E3 E3d|deadlock_demo: rc=0 done 
+[13:47:36] E3: done; load1=1.66
+[13:47:36] E4a: 12 configs, R=10; 0 complete, 12 to run; load1=1.66
+[13:47:37] E4a gate barrier_test|cond|T=1|R=10000000: ok=1 wall=0.699103160
+[13:47:38] E4a gate barrier_test|spin|T=1|R=10000000: ok=1 wall=0.631284885
+[13:47:39] E4a gate barrier_test|cond|T=2|R=20000: ok=1 wall=1.006897036
+[13:47:39] E4a gate barrier_test|spin|T=2|R=1000000: ok=1 wall=0.057071612
+[13:47:39] E4a gate barrier_test|cond|T=4|R=4000: ok=1 wall=0.652887714
+[13:47:40] E4a gate barrier_test|spin|T=4|R=1000000: ok=1 wall=0.600406814
+[13:47:42] E4a gate barrier_test|cond|T=8|R=4000: ok=1 wall=1.529983196
+[13:47:44] E4a gate barrier_test|spin|T=8|R=1000000: ok=1 wall=2.368851410
+[13:47:45] E4a gate barrier_test|cond|T=9|R=2000: ok=1 wall=0.900646493
+[13:47:46] E4a gate barrier_test|spin|T=9|R=100: ok=1 wall=0.826931719
+[13:47:47] E4a gate barrier_test|cond|T=16|R=2000: ok=1 wall=1.619080999
+[13:47:49] E4a gate barrier_test|spin|T=16|R=100: ok=1 wall=1.576781170
+[13:47:58] E4a [10/120] barrier_test|spin|T=4|R=1000000 rep 6: wall=0.2057s  (4s in E4a)
+[13:48:02] E4a [20/120] barrier_test|spin|T=16|R=100 rep 1: wall=0.8607s  (8s in E4a)
+[13:48:09] E4a [30/120] barrier_test|spin|T=2|R=1000000 rep 0: wall=0.1160s  (15s in E4a)
+[13:48:13] E4a [40/120] barrier_test|cond|T=9|R=2000 rep 4: wall=0.4380s  (18s in E4a)
+[13:48:16] E4a [50/120] barrier_test|spin|T=1|R=10000000 rep 2: wall=0.1924s  (21s in E4a)
+[13:48:19] E4a [60/120] barrier_test|cond|T=2|R=20000 rep 8: wall=0.4947s  (25s in E4a)
+[13:48:23] E4a [70/120] barrier_test|spin|T=2|R=1000000 rep 5: wall=0.1103s  (29s in E4a)
+[13:48:27] E4a [80/120] barrier_test|cond|T=4|R=4000 rep 2: wall=0.3304s  (33s in E4a)
+[13:48:31] E4a [90/120] barrier_test|spin|T=1|R=10000000 rep 3: wall=0.2046s  (37s in E4a)
+[13:48:36] E4a [100/120] barrier_test|spin|T=9|R=100 rep 7: wall=0.4442s  (42s in E4a)
+[13:48:42] E4a [110/120] barrier_test|spin|T=16|R=100 rep 4: wall=0.8279s  (48s in E4a)
+[13:48:47] E4a [120/120] barrier_test|cond|T=1|R=10000000 rep 7: wall=0.1952s  (53s in E4a)
+[13:48:47] E4a: done in 53s; load1=3.57
+[13:48:47] E4b: 10 configs, R=10; 0 complete, 10 to run; load1=3.57
+[13:48:48] E4b gate grid|none|T=1|N=128|K=25195: ok=1 wall=0.300724206
+[13:48:49] E4b gate grid|cond|T=1|N=128|K=25195: ok=1 wall=0.302116890
+[13:48:50] E4b gate grid|cond|T=2|N=128|K=25195: ok=1 wall=1.403339596
+[13:49:00] E4b gate grid|cond|T=8|N=128|K=25195: ok=1 wall=9.576698304
+[13:49:21] E4b gate grid|cond|T=16|N=128|K=25195: ok=1 wall=20.831554881
+[13:49:22] E4b gate grid|none|T=1|N=1024|K=383: ok=1 wall=0.546333943
+[13:49:23] E4b gate grid|cond|T=1|N=1024|K=383: ok=1 wall=0.524853184
+[13:49:24] E4b gate grid|cond|T=2|N=1024|K=383: ok=1 wall=0.395422334
+[13:49:26] E4b gate grid|cond|T=8|N=1024|K=383: ok=1 wall=0.482173053
+[13:49:27] E4b gate grid|cond|T=16|N=1024|K=383: ok=1 wall=0.568195609
+[13:50:25] E4b [10/100] grid|cond|T=1|N=128|K=25195 rep 9: wall=0.3519s  (18s in E4b)
+[13:51:17] E4b [20/100] grid|cond|T=16|N=1024|K=383 rep 7: wall=0.6720s  (70s in E4b)
+[13:52:10] E4b [30/100] grid|cond|T=16|N=128|K=25195 rep 9: wall=21.2405s  (123s in E4b)
+[13:52:21] E4b [40/100] grid|cond|T=1|N=1024|K=383 rep 1: wall=0.6113s  (135s in E4b)
+[13:52:53] E4b [50/100] grid|cond|T=16|N=128|K=25195 rep 5: wall=21.3958s  (167s in E4b)
+[13:54:06] E4b [60/100] grid|cond|T=2|N=1024|K=383 rep 1: wall=0.4366s  (240s in E4b)
+[13:54:45] E4b [70/100] grid|none|T=1|N=1024|K=383 rep 5: wall=0.5730s  (278s in E4b)
+[13:55:06] E4b [80/100] grid|cond|T=8|N=1024|K=383 rep 5: wall=0.4684s  (299s in E4b)
+[13:55:46] E4b [90/100] grid|cond|T=2|N=1024|K=383 rep 8: wall=0.5156s  (339s in E4b)
+[13:56:58] E4b [100/100] grid|none|T=1|N=128|K=25195 rep 8: wall=0.2858s  (411s in E4b)
+[13:56:58] E4b: done in 411s; load1=3.05
+[13:56:58] E5a: 6 configs, R=10; 0 complete, 6 to run; load1=3.05
+[13:56:58] E5a gate counter|mutex|T=1|N=10000000: ok=1 wall=0.174643956
+[13:56:58] E5a gate counter|spin|T=1|N=10000000: ok=1 wall=0.075093327
+[13:56:58] E5a gate counter|mutex|T=8|N=1000000: ok=1 wall=0.562542116
+[13:56:59] E5a gate counter|spin|T=8|N=1000000: ok=1 wall=0.495525435
+[13:57:00] E5a gate counter|mutex|T=16|N=1000000: ok=1 wall=1.382528792
+[13:57:03] E5a gate counter|spin|T=16|N=1000000: ok=1 wall=2.356656032
+[13:57:18] E5a [10/60] counter|spin|T=8|N=1000000 rep 4: wall=0.5451s  (10s in E5a)
+[13:57:26] E5a [20/60] counter|spin|T=16|N=1000000 rep 3: wall=2.4907s  (18s in E5a)
+[13:57:34] E5a [30/60] counter|mutex|T=1|N=10000000 rep 7: wall=0.1958s  (26s in E5a)
+[13:57:46] E5a [40/60] counter|mutex|T=1|N=10000000 rep 8: wall=0.2119s  (38s in E5a)
+[13:57:53] E5a [50/60] counter|mutex|T=1|N=10000000 rep 6: wall=0.1780s  (45s in E5a)
+[13:58:00] E5a [60/60] counter|spin|T=8|N=1000000 rep 9: wall=0.5941s  (52s in E5a)
+[13:58:00] E5a: done in 52s; load1=9.60
+[13:58:00] E5b: 24 configs, R=10; 0 complete, 24 to run; load1=9.60
+[13:58:04] E5b gate grid|cond|T=4|N=128|K=20000|imb=1|short: ok=1 wall=3.293072793
+[13:58:04] E5b gate grid|spin|T=4|N=128|K=20000|imb=1|short: ok=1 wall=0.101232068
+[13:58:08] E5b gate grid|cond|T=4|N=128|K=20000|imb=4|short: ok=1 wall=3.355829221
+[13:58:08] E5b gate grid|spin|T=4|N=128|K=20000|imb=4|short: ok=1 wall=0.278481434
+[13:58:09] E5b gate grid|cond|T=4|N=1024|K=200|imb=1|long: ok=1 wall=0.215031734
+[13:58:09] E5b gate grid|spin|T=4|N=1024|K=200|imb=1|long: ok=1 wall=0.138746345
+[13:58:10] E5b gate grid|cond|T=4|N=1024|K=200|imb=4|long: ok=1 wall=0.513849034
+[13:58:11] E5b gate grid|spin|T=4|N=1024|K=200|imb=4|long: ok=1 wall=0.285473940
+[13:58:19] E5b gate grid|cond|T=8|N=128|K=20000|imb=1|short: ok=1 wall=7.711671797
+[13:58:19] E5b gate grid|spin|T=8|N=128|K=20000|imb=1|short: ok=1 wall=0.083111930
+[13:58:28] E5b gate grid|cond|T=8|N=128|K=20000|imb=4|short: ok=1 wall=7.898576550
+[13:58:28] E5b gate grid|spin|T=8|N=128|K=20000|imb=4|short: ok=1 wall=0.472923722
+[13:58:29] E5b gate grid|cond|T=8|N=1024|K=200|imb=1|long: ok=1 wall=0.243602590
+[13:58:29] E5b gate grid|spin|T=8|N=1024|K=200|imb=1|long: ok=1 wall=0.133391545
+[13:58:30] E5b gate grid|cond|T=8|N=1024|K=200|imb=4|long: ok=1 wall=0.450252834
+[13:58:31] E5b gate grid|spin|T=8|N=1024|K=200|imb=4|long: ok=1 wall=0.174320650
+[13:58:31] E5b gate grid|cond|T=16|N=128|K=200|imb=1|short: ok=1 wall=0.162965737
+[13:58:34] E5b gate grid|spin|T=16|N=128|K=200|imb=1|short: ok=1 wall=2.957585812
+[13:58:34] E5b gate grid|cond|T=16|N=128|K=200|imb=4|short: ok=1 wall=0.170405321
+[13:58:37] E5b gate grid|spin|T=16|N=128|K=200|imb=4|short: ok=1 wall=2.630875960
+[13:58:37] E5b gate grid|cond|T=16|N=1024|K=50|imb=1|long: ok=1 wall=0.075510791
+[13:58:38] E5b gate grid|spin|T=16|N=1024|K=50|imb=1|long: ok=1 wall=0.773734124
+[13:58:38] E5b gate grid|cond|T=16|N=1024|K=50|imb=4|long: ok=1 wall=0.077866972
+[13:58:39] E5b gate grid|spin|T=16|N=1024|K=50|imb=4|long: ok=1 wall=0.865161180
+[13:59:35] E5b [10/240] grid|spin|T=8|N=128|K=20000|imb=1|short rep 6: wall=0.1832s  (17s in E5b)
+[13:59:48] E5b [20/240] grid|spin|T=4|N=128|K=20000|imb=4|short rep 2: wall=0.2974s  (30s in E5b)
+[14:00:13] E5b [30/240] grid|spin|T=8|N=128|K=20000|imb=1|short rep 3: wall=0.1729s  (56s in E5b)
+[14:00:37] E5b [40/240] grid|cond|T=8|N=128|K=20000|imb=4|short rep 2: wall=8.1705s  (79s in E5b)
+[14:00:47] E5b [50/240] grid|cond|T=16|N=1024|K=50|imb=1|long rep 4: wall=0.0763s  (89s in E5b)
+[14:01:04] E5b [60/240] grid|spin|T=16|N=128|K=200|imb=1|short rep 7: wall=2.6880s  (106s in E5b)
+[14:01:18] E5b [70/240] grid|spin|T=8|N=1024|K=200|imb=1|long rep 5: wall=0.2436s  (120s in E5b)
+[14:01:36] E5b [80/240] grid|spin|T=16|N=128|K=200|imb=1|short rep 1: wall=2.5028s  (138s in E5b)
+[14:01:54] E5b [90/240] grid|cond|T=16|N=128|K=200|imb=4|short rep 9: wall=0.1672s  (156s in E5b)
+[14:02:06] E5b [100/240] grid|spin|T=4|N=1024|K=200|imb=4|long rep 1: wall=0.2809s  (168s in E5b)
+[14:02:21] E5b [110/240] grid|cond|T=4|N=1024|K=200|imb=1|long rep 4: wall=0.2216s  (183s in E5b)
+[14:02:42] E5b [120/240] grid|spin|T=4|N=128|K=20000|imb=4|short rep 6: wall=0.2819s  (204s in E5b)
+[14:02:55] E5b [130/240] grid|cond|T=16|N=128|K=200|imb=4|short rep 6: wall=0.1649s  (218s in E5b)
+[14:03:09] E5b [140/240] grid|cond|T=8|N=1024|K=200|imb=1|long rep 1: wall=0.2880s  (231s in E5b)
+[14:03:18] E5b [150/240] grid|spin|T=4|N=1024|K=200|imb=4|long rep 6: wall=0.2532s  (240s in E5b)
+[14:03:29] E5b [160/240] grid|spin|T=4|N=1024|K=200|imb=1|long rep 6: wall=0.1488s  (251s in E5b)
+[14:03:40] E5b [170/240] grid|spin|T=16|N=1024|K=50|imb=1|long rep 5: wall=0.9103s  (263s in E5b)
+[14:03:50] E5b [180/240] grid|spin|T=4|N=1024|K=200|imb=4|long rep 3: wall=0.3794s  (272s in E5b)
+[14:04:21] E5b [190/240] grid|cond|T=8|N=128|K=20000|imb=4|short rep 9: wall=8.2390s  (303s in E5b)
+[14:04:32] E5b [200/240] grid|spin|T=8|N=1024|K=200|imb=4|long rep 7: wall=0.4143s  (314s in E5b)
+[14:04:58] E5b [210/240] grid|spin|T=8|N=128|K=20000|imb=1|short rep 4: wall=0.1871s  (340s in E5b)
+[14:05:05] E5b [220/240] grid|cond|T=4|N=1024|K=200|imb=4|long rep 8: wall=0.5099s  (347s in E5b)
+[14:05:20] E5b [230/240] grid|spin|T=8|N=128|K=20000|imb=4|short rep 7: wall=0.2350s  (363s in E5b)
+[14:05:50] E5b [240/240] grid|spin|T=16|N=1024|K=50|imb=4|long rep 4: wall=0.8859s  (392s in E5b)
+[14:05:50] E5b: done in 392s; load1=6.20
+[14:05:50] bench.py finished in 1249s; load1=6.20

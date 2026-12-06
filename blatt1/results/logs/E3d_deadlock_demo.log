@@ -1,0 +1,20 @@
+== naive lock order: A=2 T=2 X=1e6, watchdog 5s, 10 runs ==
+run 1: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 2: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 3: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 4: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 5: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 6: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 7: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 8: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 9: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 10: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+INFO naive deadlock hit rate: 10/10 (completed: 0, other: 0)
+PASS naive lock order deadlocked and was detected (10/10)
+PASS every naive run ended (watchdog or completion), none hit the hard timeout
+== control: ordered lock order, same setup, 10 runs ==
+PASS ordered control: 10/10 completed, all checks OK
+INFO gdb backtrace saved to /home/pavlopustovoit/Uni/OS/OS-2026W-Edition/blatt1/results/logs/E3d_deadlock_bt.txt:
+INFO   #4  0x0000555555558988 in bank_transfer (b=0x7fffffffcb60, from=1, to=0, amount=237, order=LOCK_NAIVE) at src/accounts.c:50
+INFO   #4  0x0000555555558988 in bank_transfer (b=0x7fffffffcb60, from=0, to=1, amount=416, order=LOCK_NAIVE) at src/accounts.c:50
+== summary: 3 passed, 0 failed ==

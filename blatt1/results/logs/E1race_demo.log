@@ -1,0 +1,100 @@
+### 2026-12-06T13:45:35 race|T=2|run=0
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1164092 lost=835908 wall=0.002701 s cpu=0.001514 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=1
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1163794 lost=836206 wall=0.003850 s cpu=0.006155 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=2
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1057221 lost=942779 wall=0.004402 s cpu=0.004228 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=3
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1043080 lost=956920 wall=0.003266 s cpu=0.002241 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=4
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1080762 lost=919238 wall=0.003666 s cpu=0.000053 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=5
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1042746 lost=957254 wall=0.003867 s cpu=0.003631 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=6
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1008602 lost=991398 wall=0.004162 s cpu=0.006626 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=7
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1034635 lost=965365 wall=0.005026 s cpu=0.006646 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=8
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1148006 lost=851994 wall=0.004139 s cpu=0.006630 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=2|run=9
+$ build/release/counter --variant race --threads 2 --n 1000000
+rc=0 status=done
+counter variant=race threads=2 n=1000000 rep=0: expected=2000000 actual=1020028 lost=979972 wall=0.004585 s cpu=0.000966 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=0
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=1517950 lost=6482050 wall=0.017055 s cpu=0.105100 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=1
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=1777665 lost=6222335 wall=0.016559 s cpu=0.097011 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=2
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=2134234 lost=5865766 wall=0.017816 s cpu=0.091864 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=3
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=2142568 lost=5857432 wall=0.013490 s cpu=0.065949 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=4
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=2249887 lost=5750113 wall=0.010384 s cpu=0.045394 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=5
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=2373286 lost=5626714 wall=0.007903 s cpu=0.038833 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=6
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=2512949 lost=5487051 wall=0.007442 s cpu=0.026082 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=7
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=1472235 lost=6527765 wall=0.006814 s cpu=0.026640 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=8
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=1630470 lost=6369530 wall=0.007959 s cpu=0.028567 s -> INFO (intended data race; a correct-looking value proves nothing)
+
+### 2026-12-06T13:45:35 race|T=8|run=9
+$ build/release/counter --variant race --threads 8 --n 1000000
+rc=0 status=done
+counter variant=race threads=8 n=1000000 rep=0: expected=8000000 actual=1649972 lost=6350028 wall=0.008834 s cpu=0.040407 s -> INFO (intended data race; a correct-looking value proves nothing)
+
