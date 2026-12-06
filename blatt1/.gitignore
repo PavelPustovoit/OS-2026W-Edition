@@ -6,3 +6,6 @@ build/
 *:Zone.Identifier
 # python
 __pycache__/
+# Claude Code configuration (local only, not part of the submission)
+.claude/
+CLAUDE.md
