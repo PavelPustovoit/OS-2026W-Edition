@@ -471,7 +471,6 @@ def analyze_e4b(res, p, c):
                     marker=mk, capsize=3, label=f"N={n} (iters={rs[0]['iters'] if rs else '?'})")
     ts = sorted({r["threads"] for r in out if r["variant"] == "cond"})
     ax.plot(ts, ts, "k:", lw=1, label="ideal S=T")
-    ax.axhline(1, color="0.6", lw=0.8)
     ax.set_xscale("log", base=2)
     ax.set_yscale("log", base=2)
     ax.set_xlabel("threads T")
@@ -479,6 +478,8 @@ def analyze_e4b(res, p, c):
     ax.set_title("E4b: grid speed-up with the cond barrier")
     ax.grid(True, which="both", alpha=0.3)
     vlines_cp(ax, p, c)
+    # drawn after vlines_cp: its x data (0, 1) must not become ticks on the log2 axis
+    ax.axhline(1, color="0.6", lw=0.8)
     ax.legend(fontsize=8)
     caption(fig, f"E4b: medians, whiskers from wall IQR; {nrange(list(e.cfg.values()))} ok runs per config, "
                  f"R={e.reps}; constant total work ≈4e8 cell updates; P={p}, C={c}")
