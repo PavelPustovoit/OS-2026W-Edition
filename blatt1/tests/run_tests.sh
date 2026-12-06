@@ -206,7 +206,7 @@ if [[ -x $BIN_DIR/bank ]]; then
     # 1 s snapshot period the auditor is almost always inside pthread_cond_timedwait when the last
     # worker finishes; the run must still end promptly (signal instead of broadcast: either main misses
     # the wake-up -> watchdog, or the auditor sleeps out its period -> wall >= 1 s).
-    walls=$($TO "$K" --threads 4 --accounts 8 --transfers 2000 --audit --audit-us 1000000 --reps 5 $WD --csv | cut -d, -f8 | sort -g | tail -n1)
+    walls=$($TO "$K" --threads 4 --accounts 8 --transfers 2000 --audit --audit-us 1000000 --reps 5 $WD --csv | cut -d, -f8 | sort -g | tail -n1 || true)
     if [[ -n $walls ]] && awk -v w="$walls" 'BEGIN { exit !(w < 0.5) }'; then pass "bank audit ends promptly after the last worker (max wall ${walls}s < 0.5s)"
     else fail "bank audit ends promptly after the last worker" "max wall ${walls:-?}s (lost wake-up of main or auditor?)"; fi
 
@@ -226,7 +226,7 @@ if [[ -x $BIN_DIR/bank ]]; then
 
     # Proposals depend only on (seed, tid, A, M): identical for T=1/T=8, B=1000/B=0 (all rejected),
     # ordered/naive and across reps; different for another seed or another thread.
-    dump() { $TO "$K" --dump-proposals "$1" --transfers 3000 --accounts 7 --max-amount 90 $WD "${@:2}" 2>/dev/null | grep '^proposal' | sed 's/^proposal tid=[0-9]* //' | md5sum; }
+    dump() { $TO "$K" --dump-proposals "$1" --transfers 3000 --accounts 7 --max-amount 90 $WD "${@:2}" 2>/dev/null | grep '^proposal' | sed 's/^proposal tid=[0-9]* //' | md5sum || true; }
     d_ref=$(dump 0 --threads 1)
     d_t8=$(dump 0 --threads 8)
     d_b0=$(dump 0 --threads 8 --initial 0)
@@ -243,11 +243,11 @@ if [[ -x $BIN_DIR/bank ]]; then
     bad=$($TO "$K" --dump-proposals 0 --transfers 3000 --accounts 7 --max-amount 90 --threads 1 $WD | awk '
         /^proposal/ { split($4, f, "="); split($5, t, "="); split($6, m, "=");
                       if (f[2] == t[2] || f[2] < 0 || f[2] >= 7 || t[2] < 0 || t[2] >= 7 || m[2] < 1 || m[2] > 90) n++ }
-        END { print n + 0 }')
+        END { print n + 0 }' || true)
     if [[ $bad -eq 0 ]]; then pass "bank proposals in range (from != to, 1 <= amount <= M)"; else fail "bank proposals in range" "$bad bad"; fi
 
     # Identical proposals in every rep, different interleavings: the ok count may vary (informational).
-    oks=$($TO "$K" --threads 8 --accounts 4 --initial 100 --max-amount 100 --transfers 20000 --reps 5 $WD | sed -n 's/.* ok=\([0-9]*\) .*/\1/p' | tr '\n' ' ')
+    oks=$($TO "$K" --threads 8 --accounts 4 --initial 100 --max-amount 100 --transfers 20000 --reps 5 $WD | sed -n 's/.* ok=\([0-9]*\) .*/\1/p' | tr '\n' ' ' || true)
     info "bank T=8 A=4 B=100 M=100 X=20000, 5 reps with identical proposals: ok counts = $oks(informational)"
 
     # Watchdog path (detection only): a long ordered run with a tiny timeout must be reported and end
@@ -261,7 +261,7 @@ if [[ -x $BIN_DIR/bank ]]; then
     line=$($TO "$K" --threads 3 --accounts 5 --transfers 100 --initial 7 --max-amount 9 --audit $WD --csv 2>&1 || true)
     if [[ $(cut -d, -f1-7,10 <<<"$line") == "bank,ordered,3,5,100,b=7;m=9;audit=1,0,1" ]]; then pass "bank CSV columns"
     else fail "bank CSV columns" "$line"; fi
-    reps=$($TO "$K" --threads 2 --transfers 100 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ')
+    reps=$($TO "$K" --threads 2 --transfers 100 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ' || true)
     if [[ $reps == "0 1 2 " ]]; then pass "bank rep column"; else fail "bank rep column" "$reps"; fi
 
     # CLI contract.
