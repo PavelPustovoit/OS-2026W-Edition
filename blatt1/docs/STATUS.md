@@ -6,7 +6,7 @@
 | M1 | A1 counter (+ common, Makefile) | implemented (round 2: F1, F2, F4-F6 fixed) | checked – PASS (2026-12-05, round 2, ce343d6) | binaries in build/{release,debug,tsan}/; `make test` 27/27, `make sanitize` 17/17; open NITs R2-1..R2-3 only; see docs/reviews/A1-review.md |
 | M2 | A2 bounded buffer | implemented (4f26ae8) | checked – PASS (2026-12-05, round 1, 4f26ae8) | `make test` 86/86, `run_sanitizers.sh all` 39/39 (verified); stress 1500 runs 0 fail; 8 mutants caught; open NITs F1-F5 only (CSV §5 wording, timed-region alloc negligible, ended_early check incomplete, selftest coverage, threads=P+K); see docs/reviews/A2-review.md |
 | M3 | A3 bank transfers | implemented (round 2: F1 helgrind suppression, F2, F4 fixed; 06d7d52) | checked – PASS (2026-12-06, round 2, 06d7d52) | `make test` 137/137, `run_sanitizers.sh all` 59/59 ×2 (verified); helgrind bank audit 16/16 clean with supp. (1/4 FP without); suppression probe: Race/LockOrder/user-side Misc not hidden; M1 signal mutant now FAIL line + summary (no exit 124); deadlock demo 3/3; open NITs R2-1 (vacuous dump checks on failing bank), R2-2 (anchor supp. on `__pthread_cond_wait_common`), F3/F5 for report/experiments; see docs/reviews/A3-review.md |
-| M4 | A4 barrier + grid | open | open | |
+| M4 | A4 barrier + grid | implemented – awaiting os-checker | open | barrier.{h,c} (mutex+cond+generation), barrier_test (spurious-wake-up injector), grid (none/cond; M5 adds spin via enum dispatch); negative control tests/grid_race_control.c; 2nd helgrind supp. (glibc cond_wait internal signal); see PLAN Deviations M4 |
 | M5 | A5 spinlock + spin barrier | open | open | |
 | M6 | Experiments | – | – | |
 | M7 | README + report | – | – | |

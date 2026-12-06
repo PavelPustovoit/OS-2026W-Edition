@@ -11,6 +11,7 @@
 # lock order with ONE thread (cannot deadlock, but locks 0->1 and 1->0) is the negative control of
 # the lock-order checkers: TSan (lock-order-inversion) and Helgrind (lock order violated) must flag it,
 # and must stay silent for the ordered strategy, including the auditor that holds all locks.
+# For A4 tests/grid_race_control.c (grid loop WITHOUT barrier #2) is the negative control.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -179,6 +180,31 @@ run_tsan() {
     else
         fail "tsan bank binary missing" "run make tsan"
     fi
+    if [[ -x $TSAN_DIR/barrier_test && -x $TSAN_DIR/grid ]]; then
+        for t in 1 2 4 8; do
+            tsan_ok "barrier_test cond n=$t" barrier_test --threads "$t" --rounds 2000
+        done
+        tsan_ok "barrier_test cond n=5 jitter=20us" barrier_test --threads 5 --rounds 200 --jitter-us 20
+        tsan_ok "barrier_test cond n=4 spurious" barrier_test --threads 4 --rounds 1000 --spurious-us 0
+        tsan_ok "barrier_test cond n=4 --no-verify" barrier_test --threads 4 --rounds 2000 --no-verify
+        # Grid: T in {1, 3, 8, N-2, N+5} (N=18: 16 = one row each, 23 = 7 idle threads).
+        for t in 1 3 8 16 23; do
+            tsan_ok "grid cond N=18 T=$t" grid --size 18 --iters 50 --threads "$t"
+        done
+        tsan_ok "grid cond N=66 T=4 imbalance=3 work=50" grid --size 66 --iters 20 --threads 4 --imbalance 3 --work 50
+        tsan_ok "grid none" grid --barrier none --size 34 --iters 20
+        # Negative control: grid loop without barrier #2 (tests/grid_race_control.c) -> race on cur/grids.
+        ctrl=$(build_control tsan grid_race_control barrier)
+        rc=0
+        TSAN_OPTIONS="halt_on_error=0 exitcode=66" $SETARCH "$ctrl" >"$LOG" 2>&1 || rc=$?
+        if grep -q 'WARNING: ThreadSanitizer: data race' "$LOG"; then
+            pass "tsan detects the intended race in grid_race_control (missing barrier #2; exit $rc expected 66)"
+        else
+            fail "tsan did not detect the intended race in grid_race_control" "exit $rc"
+        fi
+    else
+        fail "tsan barrier_test/grid binary missing" "run make tsan"
+    fi
 }
 
 run_valgrind() {
@@ -240,6 +266,23 @@ run_valgrind() {
         valgrind_ok drd "bank T=1 naive (no deadlock possible)" bank --lock-order naive --threads 1 --accounts 2 --transfers 300
     else
         fail "debug bank binary missing" "run make debug"
+    fi
+    if [[ -x $DEBUG_DIR/barrier_test && -x $DEBUG_DIR/grid ]]; then
+        valgrind_ok memcheck "barrier_test n=4 reps=2" barrier_test --threads 4 --rounds 300 --reps 2
+        valgrind_ok memcheck "barrier_test n=3 spurious" barrier_test --threads 3 --rounds 200 --spurious-us 0
+        valgrind_ok memcheck "grid cond T=7 N=10 reps=2" grid --threads 7 --size 10 --iters 20 --reps 2
+        valgrind_ok memcheck "grid none" grid --barrier none --size 20 --iters 10
+        ctrl=$(build_control debug grid_race_control barrier)
+        for tool in helgrind drd; do
+            valgrind_ok "$tool" "barrier_test n=4" barrier_test --threads 4 --rounds 300
+            valgrind_ok "$tool" "barrier_test n=3 jitter" barrier_test --threads 3 --rounds 100 --jitter-us 20
+            valgrind_ok "$tool" "barrier_test n=3 spurious" barrier_test --threads 3 --rounds 200 --spurious-us 10
+            valgrind_ok "$tool" "grid T=3 N=18" grid --threads 3 --size 18 --iters 20
+            valgrind_ok "$tool" "grid T=20 N=18 (4 idle)" grid --threads 20 --size 18 --iters 10
+            valgrind_must_report_bin "$tool" "grid_race_control (missing barrier #2)" "$ctrl"
+        done
+    else
+        fail "debug barrier_test/grid binary missing" "run make debug"
     fi
 }
 

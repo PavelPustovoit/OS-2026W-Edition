@@ -90,7 +90,10 @@ prog,variant,threads,param1,param2,param3,rep,wall_s,cpu_s,ok
 * `buffer`: variant = `cond`, threads = P+K, param1 = C, param2 = `p=P;k=K`, param3 = `m=M;j=J`
 * `bank`: variant = `ordered|naive`, threads = T (workers; the auditor is not counted), param1 = A,
   param2 = X (proposals per thread), param3 = `b=B;m=M;audit=0|1`
-* `barrier_test` prints the same columns (unused params are `-`).
+* `barrier_test`: variant = barrier (`cond`, later `spin`), threads = T, param1 = R (rounds), param2 = J (jitter µs),
+  param3 = `verify=0|1;spur=U|off` (verify=0: one barrier per round, no checks except the serial count;
+  spur = period of the test-only spurious-wake-up injector)
+* `grid`: variant = barrier (`none|cond`, later `spin`); for `none` threads = 1
 * `ok` = 1 if the run's correctness check passed. The analysis **drops and reports** rows with `ok=0`.
 
 ## 6. Design per task (with the correctness arguments the report needs)
@@ -350,3 +353,42 @@ Decisions made during implementation (M3, A3 `bank`):
   and `Helgrind:LockOrder` are not affected: the negative controls (counter race, `bank_race_control`,
   `bb_race_control`, naive lock order) are run with the same suppression file and must still be reported.
   The watchdog message now says `LOCKED at this instant` (a lock seen by trylock may belong to a running worker).
+
+Decisions made during implementation (M4, A4 `barrier` / `barrier_test` / `grid`):
+* **Barrier selection (prepared for M5)**: `barrier_test.c` and `grid.c` have `enum barrier_kind` (`BK_COND`, grid also
+  `BK_NONE`) and one small dispatch function each (`test_barrier_wait`, `grid_barrier_init/wait/destroy`) with a
+  `switch`. M5 only adds `BK_SPIN` + `"spin"` to the name table, a `struct spin_barrier` field and one `case` per switch.
+  Until then `--barrier spin` is a usage error (exit 2). `barrier.c` has no atomics and no spinning.
+* **`barrier_wait` returns `BARRIER_SERIAL_THREAD` (1)** to the last arriver of each round, 0 otherwise. `barrier_test`
+  checks that the sum of serial returns equals the number of barrier rounds. `barrier_init` with n < 1 aborts (exit 1).
+* **`barrier_test` check**: per round `arrived++` (test mutex) -> wait #1 -> check `arrived == (r+1)*T` (exact,
+  stronger than the >= / <= pair in §6; see the header of `barrier_test.c` for why it is exact) -> wait #2. Jitter
+  (`--jitter-us`) is applied before both waits. `--no-verify` = one barrier per round, nothing else (E4a timing).
+* **Simulated spurious wake-ups (`--spurious-us U`, test only, cond only)**: an injector thread broadcasts the barrier's
+  condition variable (holding its mutex) every ~U µs, paced by `pthread_cond_timedwait` on a stop condition (the
+  timeout only sets the period, like the A3 auditor). glibc's condvar almost never wakes spuriously, so without this the
+  `if`-instead-of-`while` mutant would pass every test. The injector reaches into `struct barrier` on purpose.
+  The injector's stop and join are outside the timed region; spur runs are not for timing.
+* **Round counts in `make test`**: on the WSL2 development machine one barrier crossing costs ~50 µs (T=2) to ~1 ms
+  (T=16), and glibc's own `pthread_barrier_wait` measured the same in a scratch program (not part of the submission).
+  `make test` therefore uses 1e5 rounds for n = 1, 2 and 1e4 / 4e3 rounds for n = P / 2P; `LONG=1 make test` runs 1e5
+  for every n. `A4_TIMEOUT` (default 120 s) bounds every A4 run; mutation testing uses 15 s.
+* **Grid border**: top row 1.0, left column 0.5 (rows 1..N-1), rest 0.0, inner cells 0.0; identical in both buffers.
+  Checks after the timed region: max |u - reference| <= tol (the reference is a plain sequential run without
+  `--work`), border cells unchanged in both buffers, inner cells in [0, 1] (maximum principle; also catches NaN).
+  `--no-verify` skips only the reference. Limits: 3 <= N <= 4096, K <= 1e9, F <= 1000, W <= 1e7, T <= 1024.
+* **`grid --barrier none`**: sequential run in the main thread (no threads, no gate); reports threads = 1 and ignores
+  `--threads` and `--imbalance` (there is no thread 0 block); `--work` applies (same useful work as the parallel run).
+* **`--work W`**: W integer multiply-adds per computed row on a private register, kept by an empty
+  `__asm__ __volatile__("" : "+r"(acc))` (same optimisation barrier as `counter --variant local`); `--imbalance F`
+  repetitions are separated by `__asm__ __volatile__("" ::: "memory")` (compiler barrier, no instruction). `make test`
+  checks that time grows with K, F and W (>= 3x), i.e. -O2 does not fold the work away.
+* **`grid` arrays** are allocated with `xmalloc` and fully initialized by main (pre-touched) before the threads are
+  created; `-lm` is linked for `fabs`/`NAN`.
+* **Negative control** `tests/grid_race_control.c` (test only, built by `tests/run_sanitizers.sh`): the grid loop
+  WITHOUT barrier #2 -> race on `cur` and the grids, which TSan, Helgrind and DRD must report.
+* **Second Helgrind suppression** (`glibc-cond-wait-internal-signal` in `tests/helgrind.supp`): with the injector's
+  extra broadcasts, a waiter inside glibc's `pthread_cond_wait` sometimes makes an internal signal call
+  (`__pthread_cond_wait_common`, pthread_cond_wait.c:599) while its mutex is released; Helgrind reports `associated
+  lock is not held by calling thread`. The entry is anchored on the interceptor frame directly followed by
+  `__pthread_cond_wait_common`, so a program-side signal without the lock is still reported.
