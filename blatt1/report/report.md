@@ -28,18 +28,20 @@ absichere. Die Messungen zeigen, was das kostet – sie beweisen aber nicht, das
 
 <!-- src: results/env.txt, results/RUNLOG.md -->
 | Merkmal | Wert |
-|---|---|
+|--|----------------|
 | CPU | Intel i7-1185G7, 4 Kerne mit SMT, also P = 8 logische CPUs (C = 4 Kerne) |
-| System | WSL2 unter Windows, Ubuntu 22.04.5, Kernel 6.18.58.1 (WSL2), 7.6 GiB RAM |
+| System | WSL2 unter Windows, Ubuntu 22.04.5, Kernel 6.18.58.1, 7.6 GiB RAM |
 | Compiler | gcc 11.4.0, `-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -pthread` |
-| CPU-Zeitmessung | tick-basiert mit `HZ=250`, also ungenau bei Läufen unter ca. 100 ms |
-| Messlauf | kleine Versuchsmatrix, 10 Wiederholungen, 520 Messungen, alle korrekt, kein Timeout |
+| CPU-Zeit | tick-basiert mit `HZ=250`, also ungenau bei Läufen unter ca. 100 ms |
+| Messlauf | kleine Versuchsmatrix, R = 10 Wiederholungen, 520 Messungen, alle korrekt, kein Timeout (60 s pro Prozess), Seed 20261206 für die zufällige Reihenfolge |
+| Parameter | E1: N pro Thread mutex 10⁶ (T = 1: 10⁷), local 2·10⁸; E5a: N = 10⁶ (T = 1: 10⁷); ausgewertet je Operation (ns/op), N geht also nicht in den Vergleich ein. E4a: Runden cond 10⁷ (T = 1), 2·10⁴ (T = 2), 4000 (3 ≤ T ≤ 8), 2000 (T > 8); spin 10⁷ (T = 1), 10⁶ (2 ≤ T ≤ 8), 100 (T > 8). E5b: 20 000 (kurz) bzw. 200 (lang) Iterationen, bei T = 16 200 bzw. 50. Alle Details: `results/RUNLOG.md` |
 
 **Wie ich gemessen habe.** Wall-Zeit mit `CLOCK_MONOTONIC`, CPU-Zeit mit `CLOCK_PROCESS_CPUTIME_ID`. Alle
 Threads warten zuerst an einem Start-Gate; gemessen wird vom Öffnen des Gates bis zum letzten `pthread_join`,
 Ausgaben und Prüfungen kommen danach. Pro Konfiguration gab es einen Prüflauf, einen Aufwärmlauf und 10 Messläufe
 (eigene Prozesse, zufällige Reihenfolge). Ich gebe Median [Q1–Q3] an und vergleiche mit dem Mann-Whitney-U-Test
-(bei 10 gegen 10 Läufe ist $p = 1.1\cdot 10^{-5}$ der kleinstmögliche Wert). Gemessen wurden nur Release-Builds.
+(bei 10 gegen 10 Läufe ist $p = 1.1\cdot 10^{-5}$ der kleinstmögliche Wert); Q1–Q3 zu allen Medianen stehen in
+`results/summary/`. Spin/Mutex bzw. Spin/cond laufen immer mit identischer Arbeitslast. Gemessen wurden nur Release-Builds.
 
 **Wichtige Einschränkung:** Der Rechner ist eine WSL2-VM. Dort ist das Aufwecken schlafender Threads (Futex)
 sehr teuer, weil es über den Hypervisor geht; die absoluten Zeiten für Mutex und Condition Variable sind deshalb
@@ -132,8 +134,7 @@ nicht. Damit ist die Coffman-Bedingung „zirkuläres Warten“ ausgeschlossen. 
 Thread 2 (1→0) sperrt Konto 1, und jeder wartet auf das Konto des anderen. In der Demo (2 Konten, 2 Threads, je 10⁶
 Transfers) passierte das in **10 von 10** Läufen; die geordnete Variante lief 10 von 10 Mal durch. Der
 gdb-Backtrace zeigt beide Threads in `bank_transfer` beim Warten auf den Lock. Ein Watchdog erkennt den Deadlock
-nach 5 s (wann er genau eintrat, habe ich nicht gemessen). Der Watchdog erkennt nur, er synchronisiert nichts; weil er `CLOCK_REALTIME` nutzt, das unter WSL2 springen kann,
-könnte er sich höchstens verspäten oder irren. <!-- src: results/summary/demos.md, results/logs/E3d_deadlock_bt.txt, docs/reviews/A3-review.md -->
+nach 5 s (wann er genau eintrat, habe ich nicht gemessen); er erkennt nur und synchronisiert nichts. <!-- src: results/summary/demos.md, results/logs/E3d_deadlock_bt.txt, docs/reviews/A3-review.md -->
 
 **Konsistenter Snapshot.** Ein Auditor-Thread sperrt *alle* Konten in derselben Reihenfolge (also ohne
 Deadlock) und bildet die Summe. Solange er alle Locks hält, kann kein Transfer halb fertig sein.
@@ -171,8 +172,8 @@ beiden waren jeweils 20 von 20 Läufen falsch. Threads ohne eigene Zeilen gehen 
 Ergebnis vergleiche ich mit einer sequentiellen Rechnung (Toleranz $10^{-9}$, Abweichung immer 0).
 
 **Was die Synchronisation kostet.** <!-- src: results/summary/E4a.md --> Eine Barriere mit Condition Variable
-kostet hier 24.9 µs (2 Threads), 81.4 µs (4), 191 µs (8) und 413 µs (16); glibcs `pthread_barrier_wait` war genauso
-langsam (A4-Review), es liegt also an WSL2. Pro Iteration braucht das Gitter zwei Barrieren:
+kostet hier 24.9 µs (2 Threads), 81.4 µs (4), 191 µs (8) und 413 µs (16); das liegt an den teuren
+Futex-Wakeups unter WSL2 (RUNLOG). Pro Iteration braucht das Gitter zwei Barrieren:
 
 <!-- src: results/summary/E4b.md -->
 | N (Iter.) | T | Speed-up S [Q1–Q3] | µs/Iter. | Rechnen (gesch.) | Sync (gesch.) |
@@ -221,8 +222,8 @@ nicht atomar (siehe 75.6 % Verlust in Aufgabe 1), andere Daten werden nicht sich
 Data Race. Auch `cpu_relax()` (x86-Befehl `PAUSE`) ist nur ein Hinweis an die CPU, keine Synchronisation.
 
 **Messung E5a (Lock).** <!-- src: results/summary/E5a.md --> Mit einem Thread ist der Spinlock schneller: 7.15 ns
-statt 18.7 ns pro Erhöhung (p = $1.1\cdot 10^{-5}$). Mit 8 Threads (= P) ist er schon etwas langsamer: 72.4 ns
-gegenüber 66.1 ns (1.10-mal, p = 0.0021), und er braucht pro Erhöhung 1.67-mal so viel CPU-Zeit. Mit 16 Threads ist
+statt 18.7 ns pro Erhöhung (p = $1.1\cdot 10^{-5}$). Mit 8 Threads (= P) ist er schon etwas langsamer: 72.4 [68.2–75.4] ns
+gegenüber 66.1 [64.0–67.6] ns (1.10-mal, p = 0.0021), und er braucht pro Erhöhung 1.67-mal so viel CPU-Zeit. Mit 16 Threads ist
 er 1.80-mal langsamer (155 ns gegenüber 86.0 ns). Nach jedem Freigeben stürzen sich alle Spinner auf die Cache-Line,
 während der Mutex die Verlierer schlafen legt. Einen Messpunkt bei T = 4 = C hatte die kleine Matrix nicht.
 
@@ -246,15 +247,13 @@ während der Mutex die Verlierer schlafen legt. Einen Messpunkt bei T = 4 = C ha
 * *Genug CPUs, kurze Phasen:* Spin ist 26- bis 44-mal schneller und braucht insgesamt sogar weniger CPU-Zeit
   (0.116 bzw. 0.118), weil der cond-Lauf so lange dauert.
 * *Lange Phasen:* Erwartet hatte ich gleich schnell; Spin war trotzdem schneller (0.653 bzw. 0.625), weil eine
-  cond-Barriere unter WSL2 0.2–0.4 ms kostet, neben ca. 1.4 ms Rechnen. Bei T = 8 brauchte Spin mehr CPU (1.15).
-* *Ungleiche Arbeit:* Beim Spinnen wird das Warten auf Thread 0 zu verbrannter CPU-Zeit, mit cond schlafen die
-  Threads; der CPU-Mehrverbrauch steigt mit dem Ungleichgewicht (0.947 → 1.03, 1.15 → 1.22). Bei T = 8, lang,
-  Ungleichgewicht 4 ist der Zeitunterschied nicht signifikant (p = 0.11).
+  cond-Barriere unter WSL2 ca. 0.1–0.4 ms kostet, neben ca. 1.4 ms Rechnen. Bei T = 8 brauchte Spin mehr CPU (1.15).
+* *Ungleiche Arbeit:* Spinnend wird das Warten auf Thread 0 zu verbrannter CPU-Zeit (Mehrverbrauch steigt: 0.947 →
+  1.03, 1.15 → 1.22), mit cond schlafen die Threads. Bei T = 8, lang, Ungl. 4 ist der Unterschied nicht signifikant (p = 0.11).
 * *Mehr Threads als CPUs (T = 16):* Spin ist 10.7- bis 15.7-mal langsamer bei 22.7- bis 84.4-mal so viel CPU; eine
   Spin-Barriere kostet 4.2 ms (T = 9) bzw. 8.3 ms (T = 16), die cond-Barriere 0.22 bzw. 0.41 ms.
-* *Cache:* Mit genug CPUs steigt die Zeit pro Spin-Runde von 112 über 206 auf 430 ns (2, 4, 8 Threads), etwa linear.
-  Vermutlich, weil jede Änderung von `generation` die Cache-Line bei allen Wartenden ungültig macht (ohne
-  Hardware-Zähler nicht gemessen).
+* *Cache:* Pro Spin-Runde 112, 206, 430 ns bei 2, 4, 8 Threads, etwa linear – vermutlich, weil jede Änderung von
+  `generation` die Cache-Line bei allen Wartenden ungültig macht (ohne Hardware-Zähler nicht gemessen).
 <!-- src: results/summary/E4a.md, results/RUNLOG.md -->
 
 **Spinnen auf einen Thread, der gerade nicht läuft.** Bei mehr Threads als CPUs ist manchmal genau der Thread, auf
