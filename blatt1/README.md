@@ -40,7 +40,6 @@ tests/      run_tests.sh                      funktionale Testmatrix (make test)
 scripts/    env_info.sh, bench.py, analyze.py Umgebung, Messreihen, Auswertung
 results/    env.txt, RUNLOG.md, raw/, summary/, plots/, logs/
 report/     report.md, report.pdf
-docs/       PLAN.md, EXPERIMENTS.md, STATUS.md, PRESENTATION.md, reviews/
 ```
 
 ## Bauen (`make`-Targets)
