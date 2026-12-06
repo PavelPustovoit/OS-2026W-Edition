@@ -6,6 +6,7 @@
 #   make test        release build + functional test suite (tests/run_tests.sh)
 #   make tsan-test   TSan build + TSan runs of every program (tests/run_sanitizers.sh tsan)
 #   make sanitize    TSan + valgrind memcheck/helgrind/drd (tests/run_sanitizers.sh all)
+#   (programs: counter buffer bank barrier_test grid)
 #   make deadlock-demo  A3 naive lock order demo + ordered control (tests/deadlock_demo.sh; NOT in `make test`)
 #   make check-tools list the available tools
 #   make clean
@@ -23,9 +24,9 @@ BASE_CFLAGS := -std=c11 -Wall -Wextra -Wpedantic -Werror -pthread -D_POSIX_C_SOU
 CFLAGS_release := $(BASE_CFLAGS) -O2
 CFLAGS_debug   := $(BASE_CFLAGS) -O0 -g
 CFLAGS_tsan    := $(BASE_CFLAGS) -O1 -g -fsanitize=thread -fno-omit-frame-pointer
-LDFLAGS_release := -pthread
-LDFLAGS_debug   := -pthread
-LDFLAGS_tsan    := -pthread -fsanitize=thread
+LDFLAGS_release := -pthread -lm
+LDFLAGS_debug   := -pthread -lm
+LDFLAGS_tsan    := -pthread -fsanitize=thread -lm
 
 SETARCH := setarch $(shell uname -m) -R
 export SETARCH
@@ -34,10 +35,12 @@ BUILD := build
 MODES := release debug tsan
 
 # Programs and the modules (src/<name>.c) each one is linked from.
-PROGS := counter buffer bank
+PROGS := counter buffer bank barrier_test grid
 counter_MODS := counter common spinlock
 buffer_MODS  := buffer bounded_buffer common
 bank_MODS    := bank accounts common
+barrier_test_MODS := barrier_test barrier common
+grid_MODS    := grid barrier common
 
 # ---------------------------------------------------------------------------------------------
 

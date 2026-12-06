@@ -15,3 +15,20 @@
    ...
    fun:pthread_cond_timedwait*
 }
+#
+# glibc-cond-wait-internal-signal (A4, barrier_test --spurious-us):
+# Same kind of glibc-internal call as above, on the untimed path: with frequent extra broadcasts (the
+# test's simulated spurious wake-ups) a waiter inside pthread_cond_wait sometimes makes an internal
+# signal call itself (stack: __pthread_cond_wait_common, pthread_cond_wait.c:599, glibc 2.35), while its
+# mutex is released (it is still inside the wait). Helgrind reports "pthread_cond_{signal,broadcast}:
+# associated lock is not held by calling thread". The frame directly above the Helgrind interceptor is
+# glibc's __pthread_cond_wait_common, not program code: every signal/broadcast the PROGRAM makes
+# (barrier.c, the injector in barrier_test.c) holds the associated mutex. A program-side call without the
+# lock would have a program function directly above the interceptor and would NOT match.
+{
+   glibc-cond-wait-internal-signal
+   Helgrind:Misc
+   obj:*vgpreload_helgrind*
+   fun:__pthread_cond_wait_common
+   fun:pthread_cond_wait*
+}

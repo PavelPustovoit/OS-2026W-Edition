@@ -284,5 +284,132 @@ else
     fail "bank binary missing" "$BIN_DIR/bank (run make)"
 fi
 
+# ---------------------------------------------------------------------- A4-A barrier_test ----
+# Every run under `timeout`: a barrier that loses a wake-up or mixes up rounds deadlocks -> FAIL (124).
+# Round counts: on the development machine (WSL2, 8 CPUs) one mutex/cond barrier crossing costs
+# ~50 us (T=2) to ~500 us (T=16) - glibc's own pthread_barrier measured the same in a scratch test -
+# so 1e5 rounds are used for n = 1 and n = 2 only. LONG=1 runs 1e5 rounds for every n.
+TO_B="timeout ${A4_TIMEOUT:-120}" # A4_TIMEOUT=20 shortens hangs (mutation tests)
+P=$(nproc)
+if [[ -x $BIN_DIR/barrier_test ]]; then
+    BT=$BIN_DIR/barrier_test
+    echo "== A4-A barrier_test (P=$P) =="
+    for t in 1 2 "$P" $((2 * P)); do
+        r=100000
+        if [[ ${LONG:-0} != 1 ]]; then
+            [[ $t -gt 2 ]] && r=10000
+            [[ $t -gt 8 ]] && r=4000
+        fi
+        check_csv "barrier_test cond n=$t R=$r" 1 barrier_test cond "$t" $TO_B "$BT" --barrier cond --threads "$t" --rounds "$r" --csv
+    done
+    # Uneven speeds: random work 0..J us before each of the two waits of a round.
+    check_csv "barrier_test cond n=4 R=1000 jitter=50us" 1 barrier_test cond 4 $TO_B "$BT" --threads 4 --rounds 1000 --jitter-us 50 --csv
+    check_csv "barrier_test cond n=$((P + 1)) R=300 jitter=200us" 1 barrier_test cond $((P + 1)) $TO_B "$BT" --threads $((P + 1)) --rounds 300 --jitter-us 200 --csv
+    check_csv "barrier_test cond n=1 R=200 jitter=20us" 1 barrier_test cond 1 $TO_B "$BT" --threads 1 --rounds 200 --jitter-us 20 --csv
+    # Simulated spurious wake-ups (an extra thread broadcasts the barrier's cv): `while`, not `if`.
+    for tu in "2 0" "4 0" "4 20" "$P 0"; do
+        read -r t u <<<"$tu"
+        out=$($TO_B "$BT" --threads "$t" --rounds 3000 --spurious-us "$u" 2>&1) && rc=0 || rc=$?
+        inj=$(sed -n 's/.* injections=\([0-9]*\) .*/\1/p' <<<"$out")
+        if [[ $rc -eq 0 ]] && grep -q -- '-> OK$' <<<"$out" && [[ -n $inj && $inj -gt 0 ]]; then
+            pass "barrier_test n=$t R=3000 spurious wake-ups every ${u}us survived ($inj injections)"
+        else fail "barrier_test n=$t spurious wake-ups every ${u}us" "exit $rc: $out"; fi
+    done
+    # Pure barrier rounds (E4a mode) still count exactly one serial thread per round.
+    check_csv "barrier_test cond n=4 R=10000 --no-verify" 1 barrier_test cond 4 $TO_B "$BT" --threads 4 --rounds 10000 --no-verify --csv
+    out=$($TO_B "$BT" --threads 3 --rounds 1000 2>&1) || true
+    if grep -q 'barrier_rounds=2000 serial=2000 errors=0 .*-> OK$' <<<"$out"; then pass "barrier_test text output"; else fail "barrier_test text output" "$out"; fi
+    # CSV columns: barrier_test,cond,T,R,J,verify=V;spur=U|off,rep,...
+    line=$($TO_B "$BT" --threads 3 --rounds 10 --jitter-us 2 --csv 2>&1 || true)
+    if [[ $(cut -d, -f1-7,10 <<<"$line") == "barrier_test,cond,3,10,2,verify=1;spur=off,0,1" ]]; then pass "barrier_test CSV columns"
+    else fail "barrier_test CSV columns" "$line"; fi
+    line=$($TO_B "$BT" --threads 2 --rounds 10 --no-verify --spurious-us 5 --csv 2>&1 || true)
+    if [[ $(cut -d, -f1-7,10 <<<"$line") == "barrier_test,cond,2,10,0,verify=0;spur=5,0,1" ]]; then pass "barrier_test CSV columns (no-verify, spurious)"
+    else fail "barrier_test CSV columns (no-verify, spurious)" "$line"; fi
+    check_csv "barrier_test --reps 3" 3 barrier_test cond 2 $TO_B "$BT" --threads 2 --rounds 100 --reps 3 --csv
+    reps=$($TO_B "$BT" --threads 2 --rounds 10 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ' || true)
+    if [[ $reps == "0 1 2 " ]]; then pass "barrier_test rep column"; else fail "barrier_test rep column" "$reps"; fi
+    # CLI contract. (spin is added in M5; until then it is a usage error.)
+    expect_exit "barrier_test --help"           0 "$BT" --help
+    expect_exit "barrier_test bad barrier"      2 "$BT" --barrier foo
+    expect_exit "barrier_test threads=0"        2 "$BT" --threads 0
+    expect_exit "barrier_test rounds=0"         2 "$BT" --rounds 0
+    expect_exit "barrier_test negative jitter"  2 "$BT" --jitter-us -1
+    expect_exit "barrier_test negative spurious" 2 "$BT" --spurious-us -1
+    expect_exit "barrier_test unknown option"   2 "$BT" --bogus
+    expect_exit "barrier_test missing argument" 2 "$BT" --rounds
+    expect_exit "barrier_test stray argument"   2 "$BT" extra
+else
+    fail "barrier_test binary missing" "$BIN_DIR/barrier_test (run make)"
+fi
+
+# ------------------------------------------------------------------------------ A4-B grid ----
+if [[ -x $BIN_DIR/grid ]]; then
+    G=$BIN_DIR/grid
+    echo "== A4-B grid =="
+    # Parallel result == sequential reference (max |diff| <= tol), for T in {1, 3, 8, N-2, N+5}:
+    # T = N-2 gives one row per thread, T = N+5 gives 7 threads without rows (they still join both barriers).
+    for nk in "18 200" "66 40"; do
+        read -r n k <<<"$nk"
+        for t in 1 3 8 $((n - 2)) $((n + 5)); do
+            check_csv "grid cond N=$n K=$k T=$t" 1 grid cond "$t" $TO_B "$G" --barrier cond --size "$n" --iters "$k" --threads "$t" --csv
+        done
+    done
+    check_csv "grid cond N=3 (one inner row) T=4" 1 grid cond 4 $TO_B "$G" --size 3 --iters 10 --threads 4 --csv
+    check_csv "grid cond N=257 K=30 T=$P" 1 grid cond "$P" $TO_B "$G" --size 257 --iters 30 --threads "$P" --csv
+    check_csv "grid cond N=64 K=31 (odd K) T=5" 1 grid cond 5 $TO_B "$G" --size 64 --iters 31 --threads 5 --csv
+    check_csv "grid cond imbalance=4 T=4" 1 grid cond 4 $TO_B "$G" --size 66 --iters 50 --threads 4 --imbalance 4 --csv
+    check_csv "grid cond work=200 T=3" 1 grid cond 3 $TO_B "$G" --size 34 --iters 50 --threads 3 --work 200 --csv
+    check_csv "grid none (sequential reference) N=66" 1 grid none 1 $TO_B "$G" --barrier none --size 66 --iters 50 --csv
+    check_csv "grid none ignores --threads (T column = 1)" 1 grid none 1 $TO_B "$G" --barrier none --threads 8 --size 18 --iters 10 --csv
+    check_csv "grid --no-verify" 1 grid cond 4 $TO_B "$G" --size 66 --iters 20 --threads 4 --no-verify --csv
+    # Text mode: exact match with the reference, idle threads counted (N=18, T=23 -> 7 idle).
+    out=$($TO_B "$G" --size 18 --iters 100 --threads 23 2>&1) || true
+    if grep -q 'idle_threads=7 max_abs_diff=0 tol=1e-09 bad_border=0 bad_range=0 .*-> OK$' <<<"$out"; then pass "grid text output (exact match, 7 idle threads)"
+    else fail "grid text output" "$out"; fi
+    # The parallel checksum must equal the sequential one (same arithmetic per cell).
+    cs_seq=$($TO_B "$G" --barrier none --size 40 --iters 77 2>&1 | sed -n 's/.*checksum=\([^ ]*\) .*/\1/p' || true)
+    cs_par=$($TO_B "$G" --barrier cond --threads 6 --size 40 --iters 77 2>&1 | sed -n 's/.*checksum=\([^ ]*\) .*/\1/p' || true)
+    if [[ -n $cs_seq && $cs_seq == "$cs_par" ]]; then pass "grid checksum parallel == sequential ($cs_seq)"
+    else fail "grid checksum parallel == sequential" "seq=${cs_seq:-?} par=${cs_par:-?}"; fi
+
+    # -O2 must not fold away the timed work (min wall of 3 reps; ideal ratios are 10x / 8x / large).
+    gmin() { $TO_B "$G" --reps 3 --csv "$@" | cut -d, -f8 | sort -g | head -n1; }
+    ratio_test() { # <name> <min-ratio> <small-wall> <big-wall>
+        if [[ -n $3 && -n $4 ]] && awk -v a="$3" -v b="$4" -v r="$2" 'BEGIN { exit !(b >= r * a) }'; then pass "$1 (${3}s -> ${4}s)"
+        else fail "$1" "${3:-?}s -> ${4:-?}s, expected >= ${2}x - work folded by the compiler?"; fi
+    }
+    ratio_test "grid time grows with iters (none, N=256, K 50 -> 500)" 3 \
+        "$(gmin --barrier none --size 256 --iters 50 || true)" "$(gmin --barrier none --size 256 --iters 500 || true)"
+    ratio_test "grid --imbalance really recomputes (cond T=1, F 1 -> 8)" 3 \
+        "$(gmin --threads 1 --size 256 --iters 100 || true)" "$(gmin --threads 1 --size 256 --iters 100 --imbalance 8 || true)"
+    ratio_test "grid --work adds work (none, N=64, W 0 -> 20000)" 3 \
+        "$(gmin --barrier none --size 64 --iters 100 || true)" "$(gmin --barrier none --size 64 --iters 100 --work 20000 || true)"
+
+    # CSV columns: grid,barrier,T,N,K,imb=F;work=W,rep,...
+    line=$($TO_B "$G" --barrier cond --threads 3 --size 10 --iters 5 --imbalance 2 --work 7 --csv 2>&1 || true)
+    if [[ $(cut -d, -f1-7,10 <<<"$line") == "grid,cond,3,10,5,imb=2;work=7,0,1" ]]; then pass "grid CSV columns"
+    else fail "grid CSV columns" "$line"; fi
+    check_csv "grid --reps 3" 3 grid cond 2 $TO_B "$G" --threads 2 --size 20 --iters 10 --reps 3 --csv
+    reps=$($TO_B "$G" --threads 2 --size 10 --iters 3 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ' || true)
+    if [[ $reps == "0 1 2 " ]]; then pass "grid rep column"; else fail "grid rep column" "$reps"; fi
+    # CLI contract. (spin is added in M5; until then it is a usage error.)
+    expect_exit "grid --help"            0 "$G" --help
+    expect_exit "grid bad barrier"       2 "$G" --barrier foo
+    expect_exit "grid threads=0"         2 "$G" --threads 0
+    expect_exit "grid size=2"            2 "$G" --size 2
+    expect_exit "grid size too large"    2 "$G" --size 100000
+    expect_exit "grid iters=0"           2 "$G" --iters 0
+    expect_exit "grid imbalance=0"       2 "$G" --imbalance 0
+    expect_exit "grid negative work"     2 "$G" --work -1
+    expect_exit "grid negative tol"      2 "$G" --tol -1
+    expect_exit "grid tol not a number"  2 "$G" --tol abc
+    expect_exit "grid unknown option"    2 "$G" --bogus
+    expect_exit "grid missing argument"  2 "$G" --size
+    expect_exit "grid stray argument"    2 "$G" extra
+else
+    fail "grid binary missing" "$BIN_DIR/grid (run make)"
+fi
+
 echo "== summary: $passes passed, $fails failed =="
 [[ $fails -eq 0 ]]
