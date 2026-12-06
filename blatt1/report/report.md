@@ -21,10 +21,10 @@ header-includes:
 
 # 1 Einleitung und Umgebung
 
-Ich habe alle fünf Aufgaben in C11 gelöst und nur `pthread_mutex_*` und `pthread_cond_*` zur Synchronisation
-benutzt; Atomics und Busy Waiting gibt es nur in Aufgabe 5. Jedes Programm prüft sein Ergebnis selbst. Pro Aufgabe
-beschreibe ich, welche Daten geteilt werden, welche Bedingung (Invariante) immer gelten muss und wie ich sie
-absichere. Die Messungen zeigen, was das kostet – sie beweisen aber nicht, dass der Code richtig ist.
+Alle fünf Aufgaben sind in C11 gelöst; zur Synchronisation dienen nur `pthread_mutex_*` und `pthread_cond_*`,
+Atomics und Busy Waiting gibt es nur in Aufgabe 5. Jedes Programm prüft sein Ergebnis selbst. Pro Aufgabe wird
+beschrieben, welche Daten geteilt werden, welche Bedingung (Invariante) immer gelten muss und wie sie abgesichert
+ist. Die Messungen zeigen, was das kostet – sie beweisen aber nicht, dass der Code richtig ist.
 
 <!-- src: results/env.txt, results/RUNLOG.md -->
 | Merkmal | Wert |
@@ -36,10 +36,10 @@ absichere. Die Messungen zeigen, was das kostet – sie beweisen aber nicht, das
 | Messlauf | kleine Versuchsmatrix, R = 10 Wiederholungen, 520 Messungen, alle korrekt, kein Timeout (60 s pro Prozess), Seed 20261206 für die zufällige Reihenfolge |
 | Parameter | E1: N pro Thread mutex 10⁶ (T = 1: 10⁷), local 2·10⁸; E5a: N = 10⁶ (T = 1: 10⁷); ausgewertet je Operation (ns/op), N geht also nicht in den Vergleich ein. E4a: Runden cond 10⁷ (T = 1), 2·10⁴ (T = 2), 4000 (3 ≤ T ≤ 8), 2000 (T > 8); spin 10⁷ (T = 1), 10⁶ (2 ≤ T ≤ 8), 100 (T > 8). E5b: 20 000 (kurz) bzw. 200 (lang) Iterationen, bei T = 16: 200 bzw. 50. Alle Details: `results/RUNLOG.md` |
 
-**Wie ich gemessen habe.** Wall-Zeit mit `CLOCK_MONOTONIC`, CPU-Zeit mit `CLOCK_PROCESS_CPUTIME_ID`. Alle
+**Messmethodik.** Wall-Zeit mit `CLOCK_MONOTONIC`, CPU-Zeit mit `CLOCK_PROCESS_CPUTIME_ID`. Alle
 Threads warten zuerst an einem Start-Gate; gemessen wird vom Öffnen des Gates bis zum letzten `pthread_join`,
 Ausgaben und Prüfungen kommen danach. Pro Konfiguration gab es einen Prüflauf, einen Aufwärmlauf und 10 Messläufe
-(eigene Prozesse, zufällige Reihenfolge). Ich gebe Median [Q1–Q3] an und vergleiche mit dem Mann-Whitney-U-Test
+(eigene Prozesse, zufällige Reihenfolge). Angegeben ist Median [Q1–Q3], verglichen wird mit dem Mann-Whitney-U-Test
 (bei 10 gegen 10 Läufe ist $p = 1.1\cdot 10^{-5}$ der kleinstmögliche Wert); Q1–Q3 zu allen Medianen stehen in
 `results/summary/`. Spin/Mutex bzw. Spin/cond laufen immer mit identischer Arbeitslast. Gemessen wurden nur Release-Builds.
 
@@ -52,7 +52,7 @@ nicht auf normales Linux übertragbar. <!-- src: results/RUNLOG.md -->
 T Threads erhöhen einen gemeinsamen Zähler `counter` je N-mal. Am Ende muss er genau T·N sein, er soll also immer
 die Summe aller fertigen Erhöhungen enthalten.
 
-* **mutex:** Um jedes `counter++` sperre ich einen Mutex. `counter++` besteht eigentlich aus Lesen, Addieren und
+* **mutex:** Um jedes `counter++` wird ein Mutex gesperrt. `counter++` besteht eigentlich aus Lesen, Addieren und
   Schreiben. Mit dem Mutex kann das immer nur ein Thread gleichzeitig tun, und nach dem Unlock sieht der nächste
   Thread garantiert den neuen Wert (das Unlock *happens-before* dem nächsten Lock).
 * **local:** Jeder Thread zählt in einer eigenen lokalen Variable und addiert sie am Ende einmal unter dem Mutex.
@@ -70,7 +70,7 @@ Schleife z. B. zu `counter += N` zusammenfassen – dann sähe man keine Verlust
 | 2 | 10 | 2 000 000 | 835 908 / 949 850 / 991 398 | 47.5 % | 0/10 |
 | 8 | 10 | 8 000 000 | 5 487 051 / 6 044 050 / 6 527 765 | 75.6 % | 0/10 |
 
-Die Zeit von `race` vergleiche ich nirgends: Das Programm ist fehlerhaft und macht weniger Arbeit als verlangt.
+Die Zeit von `race` wird nirgends verglichen: Das Programm ist fehlerhaft und macht weniger Arbeit als verlangt.
 
 ![E1: Durchsatz von mutex und local (Median, IQR; n=10, R=10)](../results/plots/E1_throughput.png){width=34%}
 <!-- src: results/summary/E1.md, results/plots/E1_throughput.png -->
@@ -111,7 +111,7 @@ bekommen erst bei leerem Puffer `BB_CLOSED`; da nichts mehr nachkommt, enden all
 speichert nichts und gibt `BB_CLOSED` zurück.
 
 **Prüfung „genau einmal“.** Jeder Produzent erzeugt eindeutige IDs `p·M + i`, `main` zählt nach dem Join, wie
-oft jede ID bei den Konsumenten ankam: genau einmal. Außerdem prüfe ich die FIFO-Reihenfolge pro Produzent. Mit
+oft jede ID bei den Konsumenten ankam: genau einmal. Außerdem wird die FIFO-Reihenfolge pro Produzent geprüft. Mit
 C ∈ {1, 2, 16}, sechs Kombinationen von Produzenten/Konsumenten und mit/ohne 50 µs Jitter liefen **36 von 36
 Konfigurationen** fehlerfrei. <!-- src: results/summary/demos.md -->
 
@@ -119,12 +119,12 @@ Konfigurationen** fehlerfrei. <!-- src: results/summary/demos.md -->
 
 Jedes Konto `acc[i]` hat einen Kontostand und einen eigenen Mutex. Es muss immer gelten: Die Summe aller Konten
 bleibt A·B, kein Konto wird jemals negativ, und erfolgreiche plus abgelehnte Transfers ergeben T·X. Für einen
-Transfer sperre ich beide Konten und mache erst dann Prüfung, Abbuchung und Gutschrift. Kein anderer Thread kann
+Transfer werden beide Konten gesperrt; erst dann folgen Prüfung, Abbuchung und Gutschrift. Kein anderer Thread kann
 dazwischen etwas sehen, weil er dafür einen der beiden Locks bräuchte.
 
-**Warum es keinen Deadlock gibt.** Ich sperre immer zuerst das Konto mit dem kleineren Index. Ein Thread, der
+**Warum es keinen Deadlock gibt.** Gesperrt wird immer zuerst das Konto mit dem kleineren Index. Ein Thread, der
 blockiert, hält also höchstens einen Lock mit *kleinerem* Index und wartet auf einen mit *größerem* Index. Für einen
-Deadlock bräuchte man einen Kreis: Thread 1 wartet auf Thread 2, …, der letzte wartet wieder auf Thread 1. Entlang
+Deadlock wäre ein Kreis nötig: Thread 1 wartet auf Thread 2, …, der letzte wartet wieder auf Thread 1. Entlang
 eines solchen Kreises müssten die Indizes immer größer werden und am Ende wieder beim Anfang ankommen – das geht
 nicht. Damit ist die Coffman-Bedingung „zirkuläres Warten“ ausgeschlossen. Die anderen Locks im Programm
 (`done_m`, Start-Gate) werden nie zusammen mit einem Konto-Lock gehalten, und der Watchdog benutzt nur `trylock`.
@@ -134,7 +134,7 @@ nicht. Damit ist die Coffman-Bedingung „zirkuläres Warten“ ausgeschlossen. 
 Thread 2 (1→0) sperrt Konto 1, und jeder wartet auf das Konto des anderen. In der Demo (2 Konten, 2 Threads, je 10⁶
 Transfers) passierte das in **10 von 10** Läufen; die geordnete Variante lief 10 von 10 Mal durch. Der
 gdb-Backtrace zeigt beide Threads in `bank_transfer` beim Warten auf den Lock. Ein Watchdog erkennt den Deadlock
-nach 5 s (wann er genau eintrat, habe ich nicht gemessen); er erkennt nur (über `CLOCK_REALTIME`, das springen kann) und synchronisiert nichts. <!-- src: results/summary/demos.md, results/logs/E3d_deadlock_bt.txt, docs/reviews/A3-review.md -->
+nach 5 s (wann er genau eintrat, wurde nicht gemessen); er erkennt nur (über `CLOCK_REALTIME`, das springen kann) und synchronisiert nichts. <!-- src: results/summary/demos.md, results/logs/E3d_deadlock_bt.txt, docs/reviews/A3-review.md -->
 
 **Konsistenter Snapshot.** Ein Auditor-Thread sperrt *alle* Konten in derselben Reihenfolge (also ohne
 Deadlock) und bildet die Summe. Solange er alle Locks hält, kann kein Transfer halb fertig sein.
@@ -165,11 +165,11 @@ auf. Ob wirklich alle Wartenden geweckt werden, prüft dieser Test aber nicht, d
 
 **Gitter.** Zwei Puffer `u[0]`, `u[1]` und ein Index `cur`, welcher gerade gelesen wird. Jeder Thread rechnet
 einen Block Zeilen. Ablauf pro Iteration: eigene Zeilen von `src` nach `dst` rechnen → **Barriere 1** → Thread 0
-tauscht `cur` → **Barriere 2**. Barriere 1: alle Zeilen sind fertig, bevor jemand sie liest (man braucht auch die
+tauscht `cur` → **Barriere 2**. Barriere 1: alle Zeilen sind fertig, bevor jemand sie liest (gebraucht werden auch die
 Randzeilen der Nachbarn), und niemand liest mehr das alte `cur`, während Thread 0 es ändert. Barriere 2: alle sehen
 das neue `cur`, und kein schneller Thread schreibt schon in einen Puffer, den ein langsamer noch liest. Ohne eine der
 beiden waren jeweils 20 von 20 Läufen falsch. Threads ohne eigene Zeilen gehen trotzdem durch beide Barrieren. Das
-Ergebnis vergleiche ich mit einer sequentiellen Rechnung (Toleranz $10^{-9}$, Abweichung immer 0).
+Ergebnis wird mit einer sequentiellen Rechnung verglichen (Toleranz $10^{-9}$, Abweichung immer 0).
 
 **Was die Synchronisation kostet.** <!-- src: results/summary/E4a.md --> Eine Barriere mit Condition Variable
 kostet hier 24.9 µs (2 Threads), 81.4 µs (4), 191 µs (8) und 413 µs (16); das liegt an den teuren
@@ -194,7 +194,7 @@ Prozent genau. <!-- src: results/RUNLOG.md -->
 
 # 6 Aufgabe 5 – Busy Waiting
 
-**Spinlock.** Ich verwende einen Test-and-Test-and-Set-Lock. Zum Sperren setzt ein Thread `locked` mit
+**Spinlock.** Verwendet wird ein Test-and-Test-and-Set-Lock. Zum Sperren setzt ein Thread `locked` mit
 `atomic_exchange` auf `true`; kommt `false` zurück, hat er den Lock. Sonst liest er nur (`atomic_load`), bis der Lock
 frei aussieht, und versucht es erneut. Weil `exchange` atomar ist, kann nach jedem Freigeben nur ein Thread `false`
 lesen. Das reine Lesen erzeugt keinen Cache-Verkehr, solange der Lock belegt ist.
@@ -214,8 +214,8 @@ Mutant hing in 3 von 3 Läufen).
 *Warum die Gitterwerte nach der Barriere sichtbar sind:* Thread A schreibt seine Zeilen und erhöht dann `count`
 (release). Der letzte Thread liest `count` mit acquire, sieht also A's Zeilen, und erhöht danach `generation`
 (release). Thread B liest die neue `generation` mit acquire. Weil *happens-before* transitiv ist, sieht B damit
-alle Zeilen von A. Dasselbe gilt in Barriere 2 für das neue `cur`. Wenn ich in einer Testkopie `relaxed` statt
-release/acquire verwende, meldet ThreadSanitizer sofort einen Data Race. <!-- src: docs/reviews/A5-review.md -->
+alle Zeilen von A. Dasselbe gilt in Barriere 2 für das neue `cur`. Wird in einer Testkopie `relaxed` statt
+release/acquire verwendet, meldet ThreadSanitizer sofort einen Data Race. <!-- src: docs/reviews/A5-review.md -->
 
 **Warum `volatile` nicht reicht:** Es sorgt nur dafür, dass jeder Zugriff wirklich ausgeführt wird. `++` wird
 nicht atomar (siehe 75.6 % Verlust in Aufgabe 1), andere Daten werden nicht sichtbar, und nach C11 bleibt es ein
@@ -246,7 +246,7 @@ während der Mutex die Verlierer schlafen legt. Einen Messpunkt bei T = 4 = C ha
 
 * *Genug CPUs, kurze Phasen:* Spin ist 26- bis 44-mal schneller und braucht insgesamt sogar weniger CPU-Zeit
   (0.116 bzw. 0.118), weil der cond-Lauf so lange dauert.
-* *Lange Phasen:* Erwartet hatte ich gleich schnell; Spin war trotzdem schneller (0.653 bzw. 0.625), weil eine
+* *Lange Phasen:* Erwartet war Gleichstand; Spin war trotzdem schneller (0.653 bzw. 0.625), weil eine
   cond-Barriere unter WSL2 ca. 0.1–0.4 ms kostet, neben ca. 1.4 ms Rechnen. Bei T = 8 brauchte Spin mehr CPU (1.15).
 * *Ungleiche Arbeit:* Spinnend wird das Warten auf Thread 0 zu verbrannter CPU-Zeit (Mehrverbrauch steigt: 0.947 →
   1.03, 1.15 → 1.22), mit cond schlafen die Threads. Bei T = 8, lang, Ungl. 4 ist der Unterschied nicht signifikant (p = 0.11).
@@ -278,9 +278,9 @@ Blockieren besser. In der Praxis spinnt man oft kurz und blockiert danach.
 * **Werkzeuge:** Alle Sanitizer-Tests bestehen (108/108 im Review, `make tsan-test` am 06.12. 59/59).
   ThreadSanitizer findet in den richtigen Varianten nichts, meldet aber den absichtlichen Race und extra eingebaute
   Negativ-Beispiele – das Werkzeug funktioniert also. memcheck: keine Fehler, keine Lecks. Helgrind und DRD verstehen
-  keine C11-Atomics, für Aufgabe 5 nutze ich deshalb nur ThreadSanitizer. Zwei Helgrind-Meldungen („associated lock
+  keine C11-Atomics, für Aufgabe 5 dient deshalb nur ThreadSanitizer. Zwei Helgrind-Meldungen („associated lock
   is not held“) kommen aus dem Inneren von glibcs `pthread_cond_wait`/`timedwait`, das dort intern ohne Lock
-  signalisiert; sie sind unterdrückt, und zwar nur für genau diese glibc-Stelle. Mein Code signalisiert immer mit Lock.
+  signalisiert; sie sind unterdrückt, und zwar nur für genau diese glibc-Stelle. Der eigene Code signalisiert immer mit Lock.
 
 **Grenzen.** Tests finden nur Fehler in Abläufen, die tatsächlich vorkommen; sie beweisen keine Korrektheit. Die
 eigentliche Begründung sind die Argumente in Abschnitt 2 bis 6. Dass Spin mit 16 Threads keinen Timeout hatte, liegt
