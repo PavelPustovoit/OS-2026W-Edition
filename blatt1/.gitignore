@@ -9,3 +9,6 @@ __pycache__/
 # Claude Code configuration (local only, not part of the submission)
 .claude/
 CLAUDE.md
+# Planning/agent kit files (local only)
+docs/
+START_HERE.md
