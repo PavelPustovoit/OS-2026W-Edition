@@ -1,0 +1,17 @@
+# Helgrind-only suppressions (passed by tests/run_sanitizers.sh to --tool=helgrind runs only).
+#
+# glibc-cond-timedwait-timeout-internal-signal (review A3 F1):
+# When pthread_cond_timedwait times out (ETIMEDOUT), glibc's __pthread_cond_wait_common
+# (pthread_cond_wait.c) itself makes an internal signal call on the condition variable while the
+# waiter's mutex is released. Helgrind intercepts it and reports
+#   "pthread_cond_{signal,broadcast}: dubious: associated lock is not held by any thread".
+# This is a false positive inside the C library: the program's only signalling call on done_cv is the
+# broadcast in bank.c, made while done_m is held. The suppression is restricted to the Helgrind:Misc
+# kind with pthread_cond_timedwait on the stack, so Helgrind:Race and Helgrind:LockOrder reports
+# (the negative controls) are NOT affected.
+{
+   glibc-cond-timedwait-timeout-internal-signal
+   Helgrind:Misc
+   ...
+   fun:pthread_cond_timedwait*
+}

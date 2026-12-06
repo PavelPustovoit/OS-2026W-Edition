@@ -234,7 +234,7 @@ _Noreturn static void report_deadlock(const struct config *cfg, struct shared *s
             CHECK_PT(pthread_mutex_unlock(&s->bank.acc[i].m));
             fprintf(stderr, "  account %d: free\n", i);
         } else if (rc == EBUSY) {
-            fprintf(stderr, "  account %d: LOCKED (held by a blocked worker)\n", i);
+            fprintf(stderr, "  account %d: LOCKED at this instant\n", i);
         } else {
             die_pt("pthread_mutex_trylock", rc, __FILE__, __LINE__);
         }

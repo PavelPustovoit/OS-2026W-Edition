@@ -38,7 +38,7 @@ for ((i = 1; i <= RUNS; i++)); do
     secs=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.2f", b - a }')
     if [[ $rc -eq 1 ]] && grep -q 'DEADLOCK suspected' "$LOG"; then
         hits=$((hits + 1))
-        echo "run $i: DEADLOCK detected (process time ${secs}s incl. ${TIMEOUT_S}s watchdog); $(grep -c 'LOCKED (held' "$LOG") of 2 accounts locked"
+        echo "run $i: DEADLOCK detected (process time ${secs}s incl. ${TIMEOUT_S}s watchdog); $(grep -c 'LOCKED at this instant' "$LOG") of 2 accounts locked"
     elif [[ $rc -eq 0 ]]; then
         completed=$((completed + 1))
         echo "run $i: completed without deadlock (${secs}s): $(tail -n1 "$LOG")"

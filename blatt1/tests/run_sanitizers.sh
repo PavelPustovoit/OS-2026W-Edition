@@ -18,6 +18,8 @@ MODE=${1:-all}
 TSAN_DIR=${TSAN_DIR:-build/tsan}
 DEBUG_DIR=${DEBUG_DIR:-build/debug}
 RUNS=${RUNS:-3}
+# Helgrind-only suppression of a glibc false positive (pthread_cond_timedwait timeout path, review A3 F1).
+HG_SUPP=${HG_SUPP:-tests/helgrind.supp}
 
 # TSan aborts with "unexpected memory mapping" on kernels with high ASLR entropy (WSL2 6.x).
 # setarch -R disables ASLR for the TSan process only.
@@ -68,6 +70,7 @@ valgrind_must_report() {
     local tool=$1 name=$2 prog=$3; shift 3
     local extra=() rc=0
     [[ $tool == drd ]] && extra=(--check-stack-var=yes)
+    [[ $tool == helgrind ]] && extra=(--suppressions="$HG_SUPP")
     valgrind --tool="$tool" --error-exitcode=9 "${extra[@]}" "$DEBUG_DIR/$prog" "$@" >"$LOG" 2>&1 || rc=$?
     if [[ $rc -eq 9 ]] && grep -qE 'Possible data race|Conflicting (load|store)' "$LOG"; then
         pass "$tool detects the intended race in $name"
@@ -81,6 +84,7 @@ valgrind_must_report_bin() {
     local tool=$1 name=$2 bin=$3
     local extra=() rc=0
     [[ $tool == drd ]] && extra=(--check-stack-var=yes)
+    [[ $tool == helgrind ]] && extra=(--suppressions="$HG_SUPP")
     valgrind --tool="$tool" --error-exitcode=9 "${extra[@]}" "$bin" >"$LOG" 2>&1 || rc=$?
     if [[ $rc -eq 9 ]] && grep -qE 'Possible data race|Conflicting (load|store)' "$LOG"; then
         pass "$tool detects the intended race in $name"
@@ -96,6 +100,7 @@ valgrind_ok() {
     [[ $tool == memcheck ]] && extra=(--leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all)
     # DRD ignores stack variables by default; the shared state of counter lives on main's stack.
     [[ $tool == drd ]] && extra=(--check-stack-var=yes)
+    [[ $tool == helgrind ]] && extra=(--suppressions="$HG_SUPP")
     valgrind --tool="$tool" --error-exitcode=9 "${extra[@]}" "$DEBUG_DIR/$prog" "$@" >"$LOG" 2>&1 || rc=$?
     if [[ $rc -eq 0 ]]; then pass "$tool $name"; else fail "$tool $name" "exit $rc: $(grep -m1 -E 'ERROR SUMMARY|Possible data race|Conflicting' "$LOG" || true)"; fi
 }
@@ -226,7 +231,7 @@ run_valgrind() {
         # Negative control of Helgrind's lock-order checker: naive order with ONE thread (cannot
         # deadlock, but takes 0->1 and 1->0). DRD has no lock-order checker, so it must stay clean.
         rc=0
-        valgrind --tool=helgrind --error-exitcode=9 "$DEBUG_DIR/bank" --lock-order naive --threads 1 --accounts 2 --transfers 300 >"$LOG" 2>&1 || rc=$?
+        valgrind --tool=helgrind --error-exitcode=9 --suppressions="$HG_SUPP" "$DEBUG_DIR/bank" --lock-order naive --threads 1 --accounts 2 --transfers 300 >"$LOG" 2>&1 || rc=$?
         if [[ $rc -eq 9 ]] && grep -q 'lock order .* violated' "$LOG"; then
             pass "helgrind detects the lock-order violation of bank --lock-order naive"
         else

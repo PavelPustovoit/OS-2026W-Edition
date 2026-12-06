@@ -340,3 +340,13 @@ Decisions made during implementation (M3, A3 `bank`):
 * **Deadlock demo** (`tests/deadlock_demo.sh`, not in `make test`): RUNS naive runs (A=2, T=2, X=1e6, watchdog
   TIMEOUT_S) + RUNS ordered control runs, each bounded by `timeout`; `BT_LOG=path` saves a gdb `thread apply all bt`
   (the demo runs as gdb's child because Yama `ptrace_scope=1` forbids attaching; the script stops it with SIGUSR1).
+* **Helgrind false positive in glibc's `pthread_cond_timedwait` (review A3 F1)**: when the auditor's timed wait on
+  `done_cv` really times out, glibc's `__pthread_cond_wait_common` makes an internal signal call on the condition
+  variable while the waiter's mutex is released, and Helgrind reports `pthread_cond_{signal,broadcast}: dubious:
+  associated lock is not held by any thread` (about every second run of `bank T=3 A=16 --audit --audit-us 0`). The
+  program's only signalling call on `done_cv` is the broadcast in `worker_main`, made while `done_m` is held, so this
+  is a tool/libc artefact. `tests/helgrind.supp` suppresses exactly this kind (`Helgrind:Misc` with
+  `pthread_cond_timedwait*` on the stack); `tests/run_sanitizers.sh` passes it to Helgrind runs only. `Helgrind:Race`
+  and `Helgrind:LockOrder` are not affected: the negative controls (counter race, `bank_race_control`,
+  `bb_race_control`, naive lock order) are run with the same suppression file and must still be reported.
+  The watchdog message now says `LOCKED at this instant` (a lock seen by trylock may belong to a running worker).
