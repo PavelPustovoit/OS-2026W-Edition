@@ -1,5 +1,5 @@
 /*
- * grid.c – Aufgabe 4-B (and, from Aufgabe 5-B on, the spin-barrier variant): Jacobi iteration on an
+ * grid.c – Aufgabe 4-B and 5-B (--barrier cond | spin): Jacobi iteration on an
  *          N x N grid with T threads and two barriers per iteration.
  *
  * Problem: u[i][j] (N x N, including a constant border) is replaced K times by the average of its
@@ -49,9 +49,11 @@
  * alive with an empty asm (same trick as `counter --variant local`). The stencil itself writes the
  * grid, which is read by the verification after the run, so it cannot be dropped either.
  *
- * Barrier selection: --barrier none|cond (spin added in Aufgabe 5). `none` runs the sequential
- * reference algorithm in the main thread (no threads, no barriers; T is reported as 1). Only
- * grid_barrier_wait()/init/destroy know which barrier is used.
+ * Barrier selection: --barrier none|cond|spin. `none` runs the sequential reference algorithm in the
+ * main thread (no threads, no barriers; T is reported as 1). cond = barrier.h (A4), spin =
+ * spin_barrier.h (A5: same partition, same compute code, same two barriers per iteration; only the
+ * barrier differs). Only grid_barrier_wait()/init/destroy know which barrier is used; this file has
+ * no atomics itself.
  *
  * Timing: all arrays are allocated and initialized (pre-touched) before the start gate opens; the
  * threads are created and parked at the gate. Wall + CPU clocks are read right before the gate opens
@@ -61,6 +63,7 @@
  */
 #include "barrier.h"
 #include "common.h"
+#include "spin_barrier.h"
 
 #include <getopt.h>
 #include <math.h>
@@ -68,9 +71,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Selectable barrier implementations. M5 adds BK_SPIN ("spin", spin_barrier.h). */
-enum barrier_kind { BK_NONE, BK_COND };
-static const char *const barrier_names[] = { "none", "cond" };
+/* Selectable barrier implementations. */
+enum barrier_kind { BK_NONE, BK_COND, BK_SPIN };
+static const char *const barrier_names[] = { "none", "cond", "spin" };
 
 #define MAX_THREADS   1024L
 #define MAX_SIZE      4096L /* 4 arrays of N*N doubles: 512 MiB at N = 4096 */
@@ -98,8 +101,8 @@ struct grid_state {
     const struct config *cfg;
     double *u[2];
     int cur;                 /* written by thread 0 between barrier #1 and #2 only */
-    struct barrier cond_bar; /* BK_COND */
-    /* M5: struct spin_barrier spin_bar;  (BK_SPIN) */
+    struct barrier cond_bar;      /* BK_COND */
+    struct spin_barrier spin_bar; /* BK_SPIN (A5) */
     struct start_gate gate;
 };
 
@@ -160,6 +163,9 @@ static void grid_barrier_init(struct grid_state *s, int n)
     case BK_COND:
         barrier_init(&s->cond_bar, n);
         break;
+    case BK_SPIN:
+        spin_barrier_init(&s->spin_bar, n);
+        break;
     }
 }
 
@@ -168,6 +174,9 @@ static void grid_barrier_wait(struct grid_state *s)
     switch (s->cfg->kind) {
     case BK_COND:
         (void)barrier_wait(&s->cond_bar);
+        return;
+    case BK_SPIN:
+        (void)spin_barrier_wait(&s->spin_bar);
         return;
     case BK_NONE:
         break;
@@ -182,6 +191,9 @@ static void grid_barrier_destroy(struct grid_state *s)
         break;
     case BK_COND:
         barrier_destroy(&s->cond_bar);
+        break;
+    case BK_SPIN:
+        spin_barrier_destroy(&s->spin_bar);
         break;
     }
 }
@@ -301,7 +313,7 @@ static void run_once(const struct config *cfg, struct result *res)
         double md = 0.0;
         for (size_t c = 0; c < cells; c++) {
             const double d = fabs(u[c] - ref[rcur][c]);
-            if (!(d <= md)) /* also propagates NaN */
+            if (isnan(d) || d > md) /* a NaN sticks: no later d compares > NaN, so it is never replaced */
                 md = d;
         }
         res->max_diff = md;
@@ -319,9 +331,9 @@ static void usage(FILE *out, const char *prog)
             "Aufgabe 4-B: Jacobi 4-neighbour averaging on an N x N grid, T threads, row blocks,\n"
             "compute -> barrier -> thread 0 swaps -> barrier. Result is compared with a sequential reference.\n"
             "\n"
-            "  --barrier B     none | cond          (default: cond)\n"
+            "  --barrier B     none | cond | spin   (default: cond)\n"
             "                  none = sequential reference only (no threads, T reported as 1);\n"
-            "                  spin is added with Aufgabe 5\n"
+            "                  spin = C11-atomics busy-waiting barrier (A5)\n"
             "  --threads T     number of threads, 1..%ld           (default: 4)\n"
             "  --size N        grid size incl. border, 3..%ld      (default: 256)\n"
             "  --iters K       iterations, 1..1e9                  (default: 100)\n"
@@ -371,7 +383,7 @@ static int parse_args(int argc, char **argv, struct config *cfg)
                 }
             }
             if (!found) {
-                fprintf(stderr, "error: unknown barrier '%s' (available: none, cond)\n", optarg);
+                fprintf(stderr, "error: unknown barrier '%s' (available: none, cond, spin)\n", optarg);
                 return EXIT_USAGE;
             }
             break;

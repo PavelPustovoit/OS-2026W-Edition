@@ -20,7 +20,10 @@ ifeq ($(origin CC),default)
 CC      := gcc
 endif
 
-BASE_CFLAGS := -std=c11 -Wall -Wextra -Wpedantic -Werror -pthread -D_POSIX_C_SOURCE=200809L
+# EXTRA_CFLAGS: e.g. `make clean && make EXTRA_CFLAGS=-DSPIN_SEQCST` builds the A5 spinlock and spin
+# barrier with memory_order_seq_cst everywhere (baseline). `make clean` first: flags are not tracked.
+EXTRA_CFLAGS ?=
+BASE_CFLAGS := -std=c11 -Wall -Wextra -Wpedantic -Werror -pthread -D_POSIX_C_SOURCE=200809L $(EXTRA_CFLAGS)
 CFLAGS_release := $(BASE_CFLAGS) -O2
 CFLAGS_debug   := $(BASE_CFLAGS) -O0 -g
 CFLAGS_tsan    := $(BASE_CFLAGS) -O1 -g -fsanitize=thread -fno-omit-frame-pointer
@@ -39,8 +42,8 @@ PROGS := counter buffer bank barrier_test grid
 counter_MODS := counter common spinlock
 buffer_MODS  := buffer bounded_buffer common
 bank_MODS    := bank accounts common
-barrier_test_MODS := barrier_test barrier common
-grid_MODS    := grid barrier common
+barrier_test_MODS := barrier_test barrier spin_barrier common
+grid_MODS    := grid barrier spin_barrier common
 
 # ---------------------------------------------------------------------------------------------
 
