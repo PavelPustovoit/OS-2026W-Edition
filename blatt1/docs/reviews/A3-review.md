@@ -1,4 +1,64 @@
-# Review A3 – 2026-12-06 – Verdict: FAIL
+# Review A3 – 2026-12-06 – Verdict: PASS
+
+Reviewed commit: 06d7d52 (blatt-PavelPustovoit). Round 2. This round re-checks the round-1 fixes and runs a full regression. Round 1 (71c9633, FAIL) and its `## Coder response` are kept below as history. The bank logic did not change between rounds (only the message string at bank.c:237), so the round-1 correctness argument still applies.
+
+## Summary (3 lines)
+F1 is fixed. The Helgrind suppression is narrow and applies to Helgrind only. The formerly flaky check passed 14/14 with the exact suite command, and the false positive still appears without the suppression (1/4), which shows the suppression is what makes the difference.
+F2 and F4 are fixed. The signal-instead-of-broadcast mutant now gives a FAIL line and reaches the summary (`136 passed, 1 failed`, exit 1) instead of exiting with 124.
+`make test` 137/137, `run_sanitizers.sh all` 59/59 twice, deadlock demo 3/3, 0 warnings. No BLOCKER or MAJOR items are left. Two new NITs (R2-1, R2-2) need no action before the deadline.
+
+## Findings (round 2)
+| ID | Severity | file:line | Problem | Suggested fix |
+|----|----------|-----------|---------|---------------|
+| F1 | – (fixed) | tests/helgrind.supp:12-17, tests/run_sanitizers.sh:22,73,87,103,234 | Verified, see below. | – |
+| F2 | – (fixed) | tests/run_tests.sh:209,229,246,250,264 | `|| true` binds to the whole pipeline inside each `$( … )`, so under `pipefail` a failing `bank` now gives a bad value and a FAIL line instead of aborting the suite. Verified with mutant M1 (below). | – |
+| F4 | – (fixed) | src/bank.c:237, tests/deadlock_demo.sh:41 | The message is now `LOCKED at this instant` and the demo greps for the new text ("2 of 2 accounts locked"). No other occurrence of the old text outside the review history. | – |
+| R2-1 | NIT | tests/run_tests.sh:229-240, 243-247 | The coder's stated gap is **confirmed and is slightly wider than described.** I used a wrapper `bank` that exits 1 without output for `--dump-proposals`, with everything else real. Result: `FAIL bank dump prints X proposals (0 lines)` and `FAIL … differ for another seed / thread`, **but** `PASS bank proposals reproducible` (all six hashes are the md5 of empty input, so they are equal) and `PASS bank proposals in range` (awk counts 0 bad lines in empty input). The suite still fails overall (`132 passed, 5 failed`, exit 1), so a broken dump cannot pass unnoticed. Two checks are vacuous on that path, though. | Optional: in the reproducible check, also require `$d_ref != d41d8cd98f00b204e9800998ecf8427e  -`, and print `n` together with the line count in the range check. |
+| R2-2 | NIT | tests/helgrind.supp:16 | Whether the suppression matches depends on how valgrind symbolizes the stack. Here (valgrind 3.18), the Helgrind wrapper frame is unnamed (`obj:…vgpreload_helgrind…`), so misuse at the user's call site is **not** hidden (probe below). If a future valgrind named its wrapper `pthread_cond_timedwait@*`, the `fun:pthread_cond_timedwait*` frame pattern could also match user-side misuse reports such as "called with un-held mutex". | No action needed now. Optional hardening: add `fun:__pthread_cond_wait_common` as the frame directly above `...`, or as frame 1, so that only the glibc-internal path matches. |
+
+F3, F5 and F6 are unchanged as agreed (documentation and experiment items).
+
+## F1 verification: the suppression cannot hide a real race or lock-order report
+- **Kind restriction:** the entry is `Helgrind:Misc` only. `Helgrind:Race` and `Helgrind:LockOrder` are different kinds, so they can never match it, whatever the stack.
+- **Negative controls run with the suppression file** (`run_sanitizers.sh`, two full runs): `helgrind detects the intended race in counter race`, `… bb_race_control`, `… bank_race_control`, and `helgrind detects the lock-order violation of bank --lock-order naive` all PASS. The suppression is not passed to DRD, memcheck or TSan (it is applied only under `[[ $tool == helgrind ]]` and in the explicit lock-order call).
+- **Probe program** (scratchpad `supp_probe.c`, with and without `--suppressions=tests/helgrind.supp`; the results are identical):
+  | Probe | Without supp | With supp |
+  |-------|-------------|-----------|
+  | `pthread_cond_timedwait` with an un-held mutex (Misc, at the user call site) | rc=9, 1 error | rc=9, 1 error (not hidden) |
+  | `pthread_cond_signal` by user code without the lock, while a waiter is in `timedwait` (Misc "dubious") | rc=9, 1 error | rc=9, 1 error (not hidden) |
+  | Data race on a global, with one side in a thread that came out of `timedwait` (Race) | rc=9, 2 errors | rc=9, 2 errors (not hidden) |
+
+  The user-side misuse is reported with the stack `obj:vgpreload_helgrind…` → `fun:main`. The program's own `pthread_cond_timedwait` frame does not appear there, so the pattern cannot match. Only a Misc report raised **from inside glibc's** `pthread_cond_timedwait` matches, and that is exactly the F1 false positive.
+- **The suppression is what fixes the check:** with `-v`, the entry `used_suppression: 1 glibc-cond-timedwait-timeout-internal-signal` was used in 5 of 8 runs. Without the suppression file the same command still fails 1 of 4 times (rc=9, `1 errors from 1 contexts`).
+- **Documentation:** the false positive is recorded in PLAN `## Deviations` (M3 list), with its scope and a statement that the negative controls still fire.
+
+## Tool results (command → result, short)
+- `make clean && make && make debug tsan` → `grep -cE 'warning:|error:'` = **0**.
+- `make test` → `== summary: 137 passed, 0 failed ==` (14.3 s).
+- `bash tests/run_sanitizers.sh all` ×2 → `== summary: 59 passed, 0 failed ==` both times, exit 0. Each run had 28 TSan PASS lines, including all 8 bank configs (3× each) and the negative controls `tsan detects the lock-order inversion of bank --lock-order naive (exit 66 expected 66)` and `tsan detects the intended race in bank_race_control (exit 66 expected 66)`. The script runs TSan under `setarch -R`.
+- Exact suite command `valgrind --tool=helgrind --error-exitcode=9 --suppressions=tests/helgrind.supp build/debug/bank --threads 3 --accounts 16 --transfers 300 --audit --audit-us 0`: **6/6 rc=0** without `-v`, plus **8/8 rc=0** with `-v` (suppression used in 5 of those 8), plus 2 more passes inside the two suite runs = **16/16 clean**. Control without the suppression: 1/4 rc=9 (the false positive is still there).
+- `RUNS=2 TIMEOUT_S=2 bash tests/deadlock_demo.sh` → naive 2/2 `DEADLOCK detected … 2 of 2 accounts locked` (the new text is counted correctly), ordered control 2/2 OK, `== summary: 3 passed, 0 failed ==`.
+
+## Tests run (matrix + counts)
+| Run | Config | Iterations | Result |
+|-----|--------|-----------|--------|
+| `make test` | release | 1 | 137/137 |
+| `run_sanitizers.sh all` | TSan + memcheck + helgrind + drd | 2 | 59/59, 59/59 |
+| Helgrind bank audit (suite cmd, with supp.) | T=3 A=16 X=300 audit-us 0 | 14 standalone + 2 in suite | 0 fail |
+| Helgrind bank audit (without supp., control) | same | 4 | 1 false positive (expected) |
+| Suppression probe | 3 misuse/race programs × with/without supp. | 6 | all reported in both cases |
+| Mutant M1 (`pthread_cond_signal` at bank.c:181), full `run_tests.sh` in a scratch copy | release | 1 | `FAIL bank audit ends promptly after the last worker (max wall 32.483606722s …)`, `== summary: 136 passed, 1 failed ==`, exit 1, no exit 124 (105 s) |
+| F2 gap probe (wrapper `bank` failing on `--dump-proposals`) | release | 1 | `132 passed, 5 failed`, exit 1 (see R2-1) |
+| Deadlock demo | RUNS=2 TIMEOUT_S=2 | 1 | 3/3 |
+
+No stress loops were repeated this round: the bank logic is unchanged since round 1 (1100 stress runs, 0 failures).
+
+## Required for PASS
+Nothing. R2-1 and R2-2 are optional NITs.
+
+---
+
+# Round 1 (history) – Review A3 – 2026-12-06 – Verdict: FAIL
 
 Reviewed commit: 71c9633 (blatt-PavelPustovoit). Round 1.
 
