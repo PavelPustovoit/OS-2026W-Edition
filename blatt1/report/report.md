@@ -34,7 +34,7 @@ absichere. Die Messungen zeigen, was das kostet – sie beweisen aber nicht, das
 | Compiler | gcc 11.4.0, `-std=c11 -O2 -Wall -Wextra -Wpedantic -Werror -pthread` |
 | CPU-Zeit | tick-basiert mit `HZ=250`, also ungenau bei Läufen unter ca. 100 ms |
 | Messlauf | kleine Versuchsmatrix, R = 10 Wiederholungen, 520 Messungen, alle korrekt, kein Timeout (60 s pro Prozess), Seed 20261206 für die zufällige Reihenfolge |
-| Parameter | E1: N pro Thread mutex 10⁶ (T = 1: 10⁷), local 2·10⁸; E5a: N = 10⁶ (T = 1: 10⁷); ausgewertet je Operation (ns/op), N geht also nicht in den Vergleich ein. E4a: Runden cond 10⁷ (T = 1), 2·10⁴ (T = 2), 4000 (3 ≤ T ≤ 8), 2000 (T > 8); spin 10⁷ (T = 1), 10⁶ (2 ≤ T ≤ 8), 100 (T > 8). E5b: 20 000 (kurz) bzw. 200 (lang) Iterationen, bei T = 16 200 bzw. 50. Alle Details: `results/RUNLOG.md` |
+| Parameter | E1: N pro Thread mutex 10⁶ (T = 1: 10⁷), local 2·10⁸; E5a: N = 10⁶ (T = 1: 10⁷); ausgewertet je Operation (ns/op), N geht also nicht in den Vergleich ein. E4a: Runden cond 10⁷ (T = 1), 2·10⁴ (T = 2), 4000 (3 ≤ T ≤ 8), 2000 (T > 8); spin 10⁷ (T = 1), 10⁶ (2 ≤ T ≤ 8), 100 (T > 8). E5b: 20 000 (kurz) bzw. 200 (lang) Iterationen, bei T = 16: 200 bzw. 50. Alle Details: `results/RUNLOG.md` |
 
 **Wie ich gemessen habe.** Wall-Zeit mit `CLOCK_MONOTONIC`, CPU-Zeit mit `CLOCK_PROCESS_CPUTIME_ID`. Alle
 Threads warten zuerst an einem Start-Gate; gemessen wird vom Öffnen des Gates bis zum letzten `pthread_join`,
@@ -134,7 +134,7 @@ nicht. Damit ist die Coffman-Bedingung „zirkuläres Warten“ ausgeschlossen. 
 Thread 2 (1→0) sperrt Konto 1, und jeder wartet auf das Konto des anderen. In der Demo (2 Konten, 2 Threads, je 10⁶
 Transfers) passierte das in **10 von 10** Läufen; die geordnete Variante lief 10 von 10 Mal durch. Der
 gdb-Backtrace zeigt beide Threads in `bank_transfer` beim Warten auf den Lock. Ein Watchdog erkennt den Deadlock
-nach 5 s (wann er genau eintrat, habe ich nicht gemessen); er erkennt nur und synchronisiert nichts. <!-- src: results/summary/demos.md, results/logs/E3d_deadlock_bt.txt, docs/reviews/A3-review.md -->
+nach 5 s (wann er genau eintrat, habe ich nicht gemessen); er erkennt nur (über `CLOCK_REALTIME`, das springen kann) und synchronisiert nichts. <!-- src: results/summary/demos.md, results/logs/E3d_deadlock_bt.txt, docs/reviews/A3-review.md -->
 
 **Konsistenter Snapshot.** Ein Auditor-Thread sperrt *alle* Konten in derselben Reihenfolge (also ohne
 Deadlock) und bildet die Summe. Solange er alle Locks hält, kann kein Transfer halb fertig sein.
