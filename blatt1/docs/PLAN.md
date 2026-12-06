@@ -90,10 +90,10 @@ prog,variant,threads,param1,param2,param3,rep,wall_s,cpu_s,ok
 * `buffer`: variant = `cond`, threads = P+K, param1 = C, param2 = `p=P;k=K`, param3 = `m=M;j=J`
 * `bank`: variant = `ordered|naive`, threads = T (workers; the auditor is not counted), param1 = A,
   param2 = X (proposals per thread), param3 = `b=B;m=M;audit=0|1`
-* `barrier_test`: variant = barrier (`cond`, later `spin`), threads = T, param1 = R (rounds), param2 = J (jitter µs),
+* `barrier_test`: variant = barrier (`cond|spin`), threads = T, param1 = R (rounds), param2 = J (jitter µs),
   param3 = `verify=0|1;spur=U|off` (verify=0: one barrier per round, no checks except the serial count;
   spur = period of the test-only spurious-wake-up injector)
-* `grid`: variant = barrier (`none|cond`, later `spin`); for `none` threads = 1
+* `grid`: variant = barrier (`none|cond|spin`); for `none` threads = 1
 * `ok` = 1 if the run's correctness check passed. The analysis **drops and reports** rows with `ok=0`.
 
 ## 6. Design per task (with the correctness arguments the report needs)
@@ -392,3 +392,23 @@ Decisions made during implementation (M4, A4 `barrier` / `barrier_test` / `grid`
   (`__pthread_cond_wait_common`, pthread_cond_wait.c:599) while its mutex is released; Helgrind reports `associated
   lock is not held by calling thread`. The entry is anchored on the interceptor frame directly followed by
   `__pthread_cond_wait_common`, so a program-side signal without the lock is still reported.
+
+Decisions made during implementation (M5, A5 `spin_barrier` + wiring, A4 review fixes):
+* **`spin_barrier`** exactly as §6 A5-B: `count` (`atomic_int`) and `generation` (`_Atomic uint64_t`) each `_Alignas(64)`
+  (own cache line, struct = 128 B); the read-only `n` shares the generation line. `spin_barrier_wait` returns
+  `SPIN_BARRIER_SERIAL_THREAD` (1) to the last arriver; `barrier_test` maps it to `BARRIER_SERIAL_THREAD`, so the
+  serial-count check is the same for both barriers. `-DSPIN_SEQCST` switches the spin barrier to seq_cst as well
+  (same macro as `spinlock.c`; `make clean && make EXTRA_CFLAGS=-DSPIN_SEQCST`). The spinlock of M1 already matched §6 A5-A and is unchanged.
+* **Spin loop**: only `cpu_relax()` (x86 PAUSE / ARM YIELD, a CPU hint), **no `sched_yield`**: a waiter keeps its
+  CPU, which is exactly what E5 measures (H4). Consequence: with T > CPUs (or `taskset -c 0`) a barrier crossing
+  costs about one scheduler time slice (measured ~5 ms on the WSL2 machine, T = 2P), so oversubscribed and
+  single-CPU spin tests use few rounds (`make test`: n = 2P with 50 rounds, grid T > P with 10 iterations,
+  `taskset -c 0` with 20 rounds / 10 iterations).
+* **Analysis tools for the spin paths**: TSan only (it models C11 atomics). Helgrind/DRD do not and report false
+  positives, so `run_sanitizers.sh` skips them for `--barrier spin` (memcheck still runs). The test-only program
+  `tests/spin_race_control.c` runs one harness (plain data handed over through the barrier / a plain counter under
+  the lock) with the real primitives (TSan must stay silent) and with relaxed-only copies (TSan must report a data
+  race), so TSan's silence on the real code is meaningful.
+* **A4 review F1**: `barrier_test --spurious-us` now needs U >= 1 (0 is a usage error, exit 2): with an already
+  expired deadline the injector would poll, i.e. busy-wait outside A5. Tests use U = 1 instead of 0.
+* **A4 review F2**: the grid max-diff loop now really keeps a NaN (`isnan(d) || d > md`); the comment was wrong.

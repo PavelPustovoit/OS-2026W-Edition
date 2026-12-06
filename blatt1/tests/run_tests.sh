@@ -307,7 +307,8 @@ if [[ -x $BIN_DIR/barrier_test ]]; then
     check_csv "barrier_test cond n=$((P + 1)) R=300 jitter=200us" 1 barrier_test cond $((P + 1)) $TO_B "$BT" --threads $((P + 1)) --rounds 300 --jitter-us 200 --csv
     check_csv "barrier_test cond n=1 R=200 jitter=20us" 1 barrier_test cond 1 $TO_B "$BT" --threads 1 --rounds 200 --jitter-us 20 --csv
     # Simulated spurious wake-ups (an extra thread broadcasts the barrier's cv): `while`, not `if`.
-    for tu in "2 0" "4 0" "4 20" "$P 0"; do
+    # U >= 1 (U = 0 is a usage error: the injector would poll, i.e. busy-wait outside A5).
+    for tu in "2 1" "4 1" "4 20" "$P 1"; do
         read -r t u <<<"$tu"
         out=$($TO_B "$BT" --threads "$t" --rounds 3000 --spurious-us "$u" 2>&1) && rc=0 || rc=$?
         inj=$(sed -n 's/.* injections=\([0-9]*\) .*/\1/p' <<<"$out")
@@ -329,13 +330,15 @@ if [[ -x $BIN_DIR/barrier_test ]]; then
     check_csv "barrier_test --reps 3" 3 barrier_test cond 2 $TO_B "$BT" --threads 2 --rounds 100 --reps 3 --csv
     reps=$($TO_B "$BT" --threads 2 --rounds 10 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ' || true)
     if [[ $reps == "0 1 2 " ]]; then pass "barrier_test rep column"; else fail "barrier_test rep column" "$reps"; fi
-    # CLI contract. (spin is added in M5; until then it is a usage error.)
+    # CLI contract.
     expect_exit "barrier_test --help"           0 "$BT" --help
     expect_exit "barrier_test bad barrier"      2 "$BT" --barrier foo
     expect_exit "barrier_test threads=0"        2 "$BT" --threads 0
     expect_exit "barrier_test rounds=0"         2 "$BT" --rounds 0
     expect_exit "barrier_test negative jitter"  2 "$BT" --jitter-us -1
     expect_exit "barrier_test negative spurious" 2 "$BT" --spurious-us -1
+    expect_exit "barrier_test spurious=0 (would poll)" 2 "$BT" --spurious-us 0
+    expect_exit "barrier_test spin + spurious"  2 "$BT" --barrier spin --spurious-us 5
     expect_exit "barrier_test unknown option"   2 "$BT" --bogus
     expect_exit "barrier_test missing argument" 2 "$BT" --rounds
     expect_exit "barrier_test stray argument"   2 "$BT" extra
@@ -393,7 +396,7 @@ if [[ -x $BIN_DIR/grid ]]; then
     check_csv "grid --reps 3" 3 grid cond 2 $TO_B "$G" --threads 2 --size 20 --iters 10 --reps 3 --csv
     reps=$($TO_B "$G" --threads 2 --size 10 --iters 3 --reps 3 --csv | cut -d, -f7 | tr '\n' ' ' || true)
     if [[ $reps == "0 1 2 " ]]; then pass "grid rep column"; else fail "grid rep column" "$reps"; fi
-    # CLI contract. (spin is added in M5; until then it is a usage error.)
+    # CLI contract.
     expect_exit "grid --help"            0 "$G" --help
     expect_exit "grid bad barrier"       2 "$G" --barrier foo
     expect_exit "grid threads=0"         2 "$G" --threads 0
@@ -409,6 +412,70 @@ if [[ -x $BIN_DIR/grid ]]; then
     expect_exit "grid stray argument"    2 "$G" extra
 else
     fail "grid binary missing" "$BIN_DIR/grid (run make)"
+fi
+
+# ------------------------------------------------------------- A5-B spin barrier (+ grid) ----
+# Same checks as A4, with --barrier spin. Spinning with more threads than CPUs (or on one CPU) costs
+# about one scheduler time slice (~5 ms here) per barrier crossing: the spinners occupy the CPUs that
+# the descheduled last arriver needs. Oversubscribed and `taskset -c 0` runs are therefore tiny
+# (that slowdown is experiment E5's finding, not a test failure); everything runs under `timeout`.
+# LONG=1 uses 1e5 rounds for n <= P and 1000 rounds for n = 2P.
+if [[ -x $BIN_DIR/barrier_test && -x $BIN_DIR/grid ]]; then
+    BT=$BIN_DIR/barrier_test
+    G=$BIN_DIR/grid
+    echo "== A5-B spin barrier (P=$P) =="
+    for t in 1 2 "$P" $((2 * P)); do
+        r=100000
+        if [[ $t -gt $P ]]; then r=50; [[ ${LONG:-0} == 1 ]] && r=1000
+        elif [[ ${LONG:-0} != 1 && $t -gt 2 ]]; then r=10000; fi
+        check_csv "barrier_test spin n=$t R=$r" 1 barrier_test spin "$t" $TO_B "$BT" --barrier spin --threads "$t" --rounds "$r" --csv
+    done
+    check_csv "barrier_test spin n=4 R=1000 jitter=50us" 1 barrier_test spin 4 $TO_B "$BT" --barrier spin --threads 4 --rounds 1000 --jitter-us 50 --csv
+    check_csv "barrier_test spin n=$((P + 1)) R=30 jitter=200us" 1 barrier_test spin $((P + 1)) $TO_B "$BT" --barrier spin --threads $((P + 1)) --rounds 30 --jitter-us 200 --csv
+    check_csv "barrier_test spin n=1 R=200 jitter=20us" 1 barrier_test spin 1 $TO_B "$BT" --barrier spin --threads 1 --rounds 200 --jitter-us 20 --csv
+    check_csv "barrier_test spin n=4 R=10000 --no-verify" 1 barrier_test spin 4 $TO_B "$BT" --barrier spin --threads 4 --rounds 10000 --no-verify --csv
+    out=$($TO_B "$BT" --barrier spin --threads 3 --rounds 1000 2>&1) || true
+    if grep -q 'barrier=spin .*barrier_rounds=2000 serial=2000 errors=0 .*-> OK$' <<<"$out"; then pass "barrier_test spin text output"; else fail "barrier_test spin text output" "$out"; fi
+    line=$($TO_B "$BT" --barrier spin --threads 3 --rounds 10 --jitter-us 2 --csv 2>&1 || true)
+    if [[ $(cut -d, -f1-7,10 <<<"$line") == "barrier_test,spin,3,10,2,verify=1;spur=off,0,1" ]]; then pass "barrier_test spin CSV columns"
+    else fail "barrier_test spin CSV columns" "$line"; fi
+    check_csv "barrier_test spin --reps 3" 3 barrier_test spin 2 $TO_B "$BT" --barrier spin --threads 2 --rounds 100 --reps 3 --csv
+
+    # Grid with the spin barrier == sequential reference, T in {1, 3, 8, N-2, N+5} (N+5: 7 idle threads).
+    for nk in "18 200" "66 40"; do
+        read -r n k <<<"$nk"
+        for t in 1 3 8 $((n - 2)) $((n + 5)); do
+            kk=$k
+            [[ $t -gt $P ]] && kk=10 # oversubscribed: ~5 ms per crossing, keep it short
+            check_csv "grid spin N=$n K=$kk T=$t" 1 grid spin "$t" $TO_B "$G" --barrier spin --size "$n" --iters "$kk" --threads "$t" --csv
+        done
+    done
+    check_csv "grid spin N=3 (one inner row) T=4" 1 grid spin 4 $TO_B "$G" --barrier spin --size 3 --iters 10 --threads 4 --csv
+    check_csv "grid spin N=257 K=30 T=$P" 1 grid spin "$P" $TO_B "$G" --barrier spin --size 257 --iters 30 --threads "$P" --csv
+    check_csv "grid spin N=64 K=31 (odd K) T=5" 1 grid spin 5 $TO_B "$G" --barrier spin --size 64 --iters 31 --threads 5 --csv
+    check_csv "grid spin imbalance=4 T=4" 1 grid spin 4 $TO_B "$G" --barrier spin --size 66 --iters 50 --threads 4 --imbalance 4 --csv
+    check_csv "grid spin work=200 T=3" 1 grid spin 3 $TO_B "$G" --barrier spin --size 34 --iters 50 --threads 3 --work 200 --csv
+    out=$($TO_B "$G" --barrier spin --size 18 --iters 10 --threads 23 2>&1) || true
+    if grep -q 'barrier=spin .*idle_threads=7 max_abs_diff=0 tol=1e-09 bad_border=0 bad_range=0 .*-> OK$' <<<"$out"; then pass "grid spin text output (exact match, 7 idle threads)"
+    else fail "grid spin text output" "$out"; fi
+    cs_seq=$($TO_B "$G" --barrier none --size 40 --iters 77 2>&1 | sed -n 's/.*checksum=\([^ ]*\) .*/\1/p' || true)
+    cs_spin=$($TO_B "$G" --barrier spin --threads 6 --size 40 --iters 77 2>&1 | sed -n 's/.*checksum=\([^ ]*\) .*/\1/p' || true)
+    if [[ -n $cs_seq && $cs_seq == "$cs_spin" ]]; then pass "grid checksum spin == sequential ($cs_seq)"
+    else fail "grid checksum spin == sequential" "seq=${cs_seq:-?} spin=${cs_spin:-?}"; fi
+    line=$($TO_B "$G" --barrier spin --threads 3 --size 10 --iters 5 --imbalance 2 --work 7 --csv 2>&1 || true)
+    if [[ $(cut -d, -f1-7,10 <<<"$line") == "grid,spin,3,10,5,imb=2;work=7,0,1" ]]; then pass "grid spin CSV columns"
+    else fail "grid spin CSV columns" "$line"; fi
+    check_csv "grid spin --reps 3" 3 grid spin 2 $TO_B "$G" --barrier spin --threads 2 --size 20 --iters 10 --reps 3 --csv
+
+    # One CPU for everybody (worst case for spinning): must still be correct, just slow.
+    if command -v taskset >/dev/null; then
+        check_csv "barrier_test spin n=4 R=20 on one CPU (taskset -c 0)" 1 barrier_test spin 4 $TO_B taskset -c 0 "$BT" --barrier spin --threads 4 --rounds 20 --csv
+        check_csv "grid spin T=3 K=10 on one CPU (taskset -c 0)" 1 grid spin 3 $TO_B taskset -c 0 "$G" --barrier spin --threads 3 --size 18 --iters 10 --csv
+    else
+        info "taskset not available - single-CPU spin runs skipped"
+    fi
+else
+    fail "barrier_test/grid binary missing" "$BIN_DIR (run make)"
 fi
 
 echo "== summary: $passes passed, $fails failed =="

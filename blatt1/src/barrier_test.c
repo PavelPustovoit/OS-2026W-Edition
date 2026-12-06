@@ -1,5 +1,5 @@
 /*
- * barrier_test.c – Aufgabe 4-A test driver (and, from Aufgabe 5-B on, for the spin barrier).
+ * barrier_test.c – Aufgabe 4-A and 5-B test driver: --barrier cond (barrier.h) or spin (spin_barrier.h).
  *
  * T threads run R rounds through the barrier selected with --barrier. Per round (verify mode):
  *     [jitter] lock(test_m); arrived++; unlock     -- announce: "I am in round r"
@@ -18,8 +18,10 @@
  *   time per barrier); only the serial-return count is checked.
  * --jitter-us J: random work 0..J µs (nanosleep) before each wait -> uneven speeds. WORK SIMULATION
  *   ONLY; correctness does not depend on it.
- * --spurious-us U (cond barrier only, test option, not for timing): an extra "injector" thread
- *   broadcasts the barrier's condition variable every ~U µs while the workers run. For the barrier this
+ * --spurious-us U (cond barrier only, test option, not for timing; U >= 1): an extra "injector" thread
+ *   broadcasts the barrier's condition variable every ~U µs while the workers run. Between two
+ *   injections it blocks in pthread_cond_timedwait (U = 0 is rejected: an already expired deadline
+ *   would turn the injector into a polling loop, i.e. busy waiting outside A5). For the barrier this
  *   is indistinguishable from spurious wake-ups, so it tests that barrier_wait re-checks its predicate
  *   in a `while` loop (with `if`, a woken thread would leave too early and a check fails). The injector
  *   reaches into the barrier's fields on purpose (it locks b.m like a waiter would); POSIX allows
@@ -30,14 +32,16 @@
  *   the barrier                    – its own synchronization (barrier.h)
  *   serial[tid], injections        – written by one thread only, read by main after pthread_join
  *   gate                           – start gate (common.h)
- * Barrier selection: enum barrier_kind + test_barrier_wait(). Aufgabe 5 adds BK_SPIN (spin_barrier.h)
- * as a third case; nothing else in this file depends on the barrier type.
+ * Barrier selection: enum barrier_kind + test_barrier_wait() (BK_COND: barrier.h, BK_SPIN:
+ * spin_barrier.h); nothing else in this file depends on the barrier type. This file itself has no
+ * atomics: all busy waiting happens inside spin_barrier_wait (A5).
  *
  * CSV (PLAN §5): barrier_test,<barrier>,T,R,J,verify=0|1;spur=U|off,rep,wall_s,cpu_s,ok
  * Timed region: gate open -> join of all workers (the injector's stop/join is outside).
  */
 #include "barrier.h"
 #include "common.h"
+#include "spin_barrier.h"
 
 #include <errno.h>
 #include <getopt.h>
@@ -46,9 +50,9 @@
 #include <string.h>
 #include <time.h>
 
-/* Selectable barrier implementations. M5 adds BK_SPIN ("spin", spin_barrier.h). */
-enum barrier_kind { BK_COND };
-static const char *const barrier_names[] = { "cond" };
+/* Selectable barrier implementations. */
+enum barrier_kind { BK_COND, BK_SPIN };
+static const char *const barrier_names[] = { "cond", "spin" };
 
 #define MAX_THREADS 1024L
 #define MAX_ROUNDS  1000000000L
@@ -68,8 +72,8 @@ struct config {
 
 struct test_state {
     const struct config *cfg;
-    struct barrier cond_bar; /* BK_COND */
-    /* M5: struct spin_barrier spin_bar;  (BK_SPIN) */
+    struct barrier cond_bar;      /* BK_COND */
+    struct spin_barrier spin_bar; /* BK_SPIN (A5) */
     struct start_gate gate;
 
     pthread_mutex_t test_m; /* protects arrived, errors, done */
@@ -94,6 +98,8 @@ static int test_barrier_wait(struct test_state *s)
     switch (s->cfg->kind) {
     case BK_COND:
         return barrier_wait(&s->cond_bar);
+    case BK_SPIN:
+        return spin_barrier_wait(&s->spin_bar) == SPIN_BARRIER_SERIAL_THREAD ? BARRIER_SERIAL_THREAD : 0;
     }
     abort(); /* unreachable: kind is validated by parse_args */
 }
@@ -202,6 +208,9 @@ static void run_once(const struct config *cfg, int rep, struct result *res)
     case BK_COND:
         barrier_init(&s.cond_bar, T);
         break;
+    case BK_SPIN:
+        spin_barrier_init(&s.spin_bar, T);
+        break;
     }
     CHECK_PT(pthread_mutex_init(&s.test_m, NULL));
     CHECK_PT(pthread_cond_init(&s.done_cv, NULL));
@@ -260,6 +269,9 @@ static void run_once(const struct config *cfg, int rep, struct result *res)
     case BK_COND:
         barrier_destroy(&s.cond_bar);
         break;
+    case BK_SPIN:
+        spin_barrier_destroy(&s.spin_bar);
+        break;
     }
 }
 
@@ -267,17 +279,17 @@ static void usage(FILE *out, const char *prog)
 {
     fprintf(out,
             "Usage: %s [options]\n"
-            "Aufgabe 4-A: T threads pass a reusable barrier R times; checks that nobody leaves a round early\n"
+            "Aufgabe 4-A / 5-B: T threads pass a reusable barrier R times; checks that nobody leaves a round early\n"
             "and that exactly one thread per round gets BARRIER_SERIAL_THREAD.\n"
             "\n"
-            "  --barrier B      cond (mutex + condition variable)        (default: cond)\n"
-            "                   (spin is added with Aufgabe 5)\n"
+            "  --barrier B      cond (mutex + condition variable) | spin (C11 atomics, busy waiting, A5)\n"
+            "                                                            (default: cond)\n"
             "  --threads T      number of threads, 1..%ld                (default: 4)\n"
             "  --rounds R       rounds, 1..1e9                            (default: 100000)\n"
             "  --jitter-us J    random work 0..J us before each wait (simulation only, default: 0)\n"
             "  --no-verify      one barrier per round, no checks except the serial count (timing, E4a)\n"
             "  --spurious-us U  test only: extra thread broadcasts the barrier's condition variable every\n"
-            "                   ~U us (simulated spurious wake-ups; cond only; not for timing)\n"
+            "                   ~U us, U in 1..1e6 (simulated spurious wake-ups; cond only; not for timing)\n"
             "  --seed S         base seed of the jitter PRNG               (default: 1)\n"
             "  --reps R         timed repetitions, prints R lines          (default: 1)\n"
             "  --csv            print only CSV lines: prog,variant,threads,param1,param2,param3,rep,wall_s,cpu_s,ok\n"
@@ -319,7 +331,7 @@ static int parse_args(int argc, char **argv, struct config *cfg)
                 }
             }
             if (!found) {
-                fprintf(stderr, "error: unknown barrier '%s' (available: cond)\n", optarg);
+                fprintf(stderr, "error: unknown barrier '%s' (available: cond, spin)\n", optarg);
                 return EXIT_USAGE;
             }
             break;
@@ -349,8 +361,9 @@ static int parse_args(int argc, char **argv, struct config *cfg)
             cfg->verify = false;
             break;
         case 'u':
-            if (!parse_long(optarg, 0, MAX_JITTER, &v)) {
-                fprintf(stderr, "error: --spurious-us must be in 0..%ld\n", MAX_JITTER);
+            /* >= 1: with 0 the injector's deadline is always expired and it would poll (busy waiting). */
+            if (!parse_long(optarg, 1, MAX_JITTER, &v)) {
+                fprintf(stderr, "error: --spurious-us must be in 1..%ld\n", MAX_JITTER);
                 return EXIT_USAGE;
             }
             cfg->spurious_us = v;

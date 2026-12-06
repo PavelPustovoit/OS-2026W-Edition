@@ -12,6 +12,12 @@
 # the lock-order checkers: TSan (lock-order-inversion) and Helgrind (lock order violated) must flag it,
 # and must stay silent for the ordered strategy, including the auditor that holds all locks.
 # For A4 tests/grid_race_control.c (grid loop WITHOUT barrier #2) is the negative control.
+# For A5 tests/spin_race_control.c runs one harness with the real spin barrier / spinlock (TSan must be
+# silent) and with relaxed-only copies (TSan must report the race). Helgrind and DRD do not model C11
+# atomics (they report false positives on every acquire/release hand-over), so the spin paths are
+# checked with TSan only; memcheck still runs on them (leaks, invalid accesses).
+# Spin runs with more threads than CPUs cost about one scheduler time slice per barrier crossing (the
+# spinners occupy the CPUs the last arriver needs), under TSan even more: those runs are kept tiny.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -185,7 +191,7 @@ run_tsan() {
             tsan_ok "barrier_test cond n=$t" barrier_test --threads "$t" --rounds 2000
         done
         tsan_ok "barrier_test cond n=5 jitter=20us" barrier_test --threads 5 --rounds 200 --jitter-us 20
-        tsan_ok "barrier_test cond n=4 spurious" barrier_test --threads 4 --rounds 1000 --spurious-us 0
+        tsan_ok "barrier_test cond n=4 spurious" barrier_test --threads 4 --rounds 1000 --spurious-us 1
         tsan_ok "barrier_test cond n=4 --no-verify" barrier_test --threads 4 --rounds 2000 --no-verify
         # Grid: T in {1, 3, 8, N-2, N+5} (N=18: 16 = one row each, 23 = 7 idle threads).
         for t in 1 3 8 16 23; do
@@ -193,6 +199,20 @@ run_tsan() {
         done
         tsan_ok "grid cond N=66 T=4 imbalance=3 work=50" grid --size 66 --iters 20 --threads 4 --imbalance 3 --work 50
         tsan_ok "grid none" grid --barrier none --size 34 --iters 20
+        # A5-B: spin barrier (TSan models the acquire/release atomics). n <= P, plus one small
+        # oversubscribed run (P+1 threads).
+        P=$(nproc)
+        for t in 1 2 4 "$P"; do
+            tsan_ok "barrier_test spin n=$t" barrier_test --barrier spin --threads "$t" --rounds 2000
+        done
+        tsan_ok "barrier_test spin n=$((P + 1)) (oversubscribed)" barrier_test --barrier spin --threads $((P + 1)) --rounds 20
+        tsan_ok "barrier_test spin n=4 jitter=20us" barrier_test --barrier spin --threads 4 --rounds 200 --jitter-us 20
+        tsan_ok "barrier_test spin n=4 --no-verify" barrier_test --barrier spin --threads 4 --rounds 2000 --no-verify
+        for t in 1 3 8; do
+            tsan_ok "grid spin N=18 T=$t" grid --barrier spin --size 18 --iters 50 --threads "$t"
+        done
+        tsan_ok "grid spin N=18 T=23 (7 idle, oversubscribed)" grid --barrier spin --size 18 --iters 5 --threads 23
+        tsan_ok "grid spin N=66 T=4 imbalance=3 work=50" grid --barrier spin --size 66 --iters 20 --threads 4 --imbalance 3 --work 50
         # Negative control: grid loop without barrier #2 (tests/grid_race_control.c) -> race on cur/grids.
         ctrl=$(build_control tsan grid_race_control barrier)
         rc=0
@@ -202,6 +222,27 @@ run_tsan() {
         else
             fail "tsan did not detect the intended race in grid_race_control" "exit $rc"
         fi
+        # A5 controls (tests/spin_race_control.c): real primitive -> clean, relaxed-only copy -> race.
+        ctrl="$CTRL_DIR/spin_race_control_tsan"
+        # shellcheck disable=SC2086
+        $CC $BASE_CFLAGS -O1 -g -fsanitize=thread -fno-omit-frame-pointer tests/spin_race_control.c \
+            src/spin_barrier.c src/spinlock.c src/common.c -o "$ctrl" -pthread
+        for prim in barrier lock; do
+            rc=0
+            $SETARCH "$ctrl" "$prim-real" >"$LOG" 2>&1 || rc=$?
+            if [[ $rc -eq 0 ]] && ! grep -q 'WARNING: ThreadSanitizer' "$LOG"; then
+                pass "tsan spin_race_control $prim-real (real primitive) is clean"
+            else
+                fail "tsan spin_race_control $prim-real" "exit $rc: $(grep -m1 -E 'WARNING|FATAL|error' "$LOG" || true)"
+            fi
+            rc=0
+            TSAN_OPTIONS="halt_on_error=0 exitcode=66" $SETARCH "$ctrl" "$prim-relaxed" >"$LOG" 2>&1 || rc=$?
+            if grep -q 'WARNING: ThreadSanitizer: data race' "$LOG"; then
+                pass "tsan detects the intended race in spin_race_control $prim-relaxed (exit $rc expected 66)"
+            else
+                fail "tsan did not detect the intended race in spin_race_control $prim-relaxed" "exit $rc"
+            fi
+        done
     else
         fail "tsan barrier_test/grid binary missing" "run make tsan"
     fi
@@ -269,7 +310,11 @@ run_valgrind() {
     fi
     if [[ -x $DEBUG_DIR/barrier_test && -x $DEBUG_DIR/grid ]]; then
         valgrind_ok memcheck "barrier_test n=4 reps=2" barrier_test --threads 4 --rounds 300 --reps 2
-        valgrind_ok memcheck "barrier_test n=3 spurious" barrier_test --threads 3 --rounds 200 --spurious-us 0
+        valgrind_ok memcheck "barrier_test n=3 spurious" barrier_test --threads 3 --rounds 200 --spurious-us 1
+        # A5 spin paths: memcheck only (helgrind/drd do not model C11 atomics, see the header; TSan covers them).
+        valgrind_ok memcheck "barrier_test spin n=3 reps=2" barrier_test --barrier spin --threads 3 --rounds 100 --reps 2
+        valgrind_ok memcheck "grid spin T=3 N=10 reps=2" grid --barrier spin --threads 3 --size 10 --iters 10 --reps 2
+        info "helgrind/drd skip barrier_test/grid --barrier spin (they do not model C11 atomics -> false positives; TSan covers it)"
         valgrind_ok memcheck "grid cond T=7 N=10 reps=2" grid --threads 7 --size 10 --iters 20 --reps 2
         valgrind_ok memcheck "grid none" grid --barrier none --size 20 --iters 10
         ctrl=$(build_control debug grid_race_control barrier)
