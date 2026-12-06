@@ -1,0 +1,21 @@
+exp_id,config_id,bench_rep,rc,status,sha256,lines,timestamp,cmd,threads,n,expected,actual,lost
+E1race,race|T=2|run=0,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1164092,835908
+E1race,race|T=2|run=1,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1163794,836206
+E1race,race|T=2|run=2,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1057221,942779
+E1race,race|T=2|run=3,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1043080,956920
+E1race,race|T=2|run=4,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1080762,919238
+E1race,race|T=2|run=5,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1042746,957254
+E1race,race|T=2|run=6,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1008602,991398
+E1race,race|T=2|run=7,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1034635,965365
+E1race,race|T=2|run=8,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1148006,851994
+E1race,race|T=2|run=9,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 2 --n 1000000,2,1000000,2000000,1020028,979972
+E1race,race|T=8|run=0,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,1517950,6482050
+E1race,race|T=8|run=1,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,1777665,6222335
+E1race,race|T=8|run=2,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,2134234,5865766
+E1race,race|T=8|run=3,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,2142568,5857432
+E1race,race|T=8|run=4,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,2249887,5750113
+E1race,race|T=8|run=5,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,2373286,5626714
+E1race,race|T=8|run=6,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,2512949,5487051
+E1race,race|T=8|run=7,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,1472235,6527765
+E1race,race|T=8|run=8,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,1630470,6369530
+E1race,race|T=8|run=9,0,0,done,,,2026-12-06T13:45:35,build/release/counter --variant race --threads 8 --n 1000000,8,1000000,8000000,1649972,6350028

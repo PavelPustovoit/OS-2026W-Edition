@@ -1,0 +1,114 @@
+### 2026-12-06T13:46:35 E3a|T=8|run=0
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=43 lowest_ever=0 ok=637601 rejected=162399 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.182465 s cpu=0.396536 s -> OK
+
+### 2026-12-06T13:46:35 E3a|T=8|run=1
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=9 lowest_ever=0 ok=637049 rejected=162951 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.181579 s cpu=0.405326 s -> OK
+
+### 2026-12-06T13:46:36 E3a|T=8|run=2
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=82 lowest_ever=0 ok=637320 rejected=162680 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.182736 s cpu=0.397348 s -> OK
+
+### 2026-12-06T13:46:36 E3a|T=8|run=3
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=82 lowest_ever=0 ok=636581 rejected=163419 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.171324 s cpu=0.376344 s -> OK
+
+### 2026-12-06T13:46:36 E3a|T=8|run=4
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=34 lowest_ever=0 ok=635538 rejected=164462 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.172917 s cpu=0.390773 s -> OK
+
+### 2026-12-06T13:46:36 E3a|T=8|run=5
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=97 lowest_ever=0 ok=637145 rejected=162855 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.176088 s cpu=0.386663 s -> OK
+
+### 2026-12-06T13:46:36 E3a|T=8|run=6
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=59 lowest_ever=0 ok=637167 rejected=162833 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.173281 s cpu=0.388481 s -> OK
+
+### 2026-12-06T13:46:36 E3a|T=8|run=7
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=52 lowest_ever=0 ok=637050 rejected=162950 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.178076 s cpu=0.396986 s -> OK
+
+### 2026-12-06T13:46:37 E3a|T=8|run=8
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=122 lowest_ever=0 ok=636562 rejected=163438 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.182403 s cpu=0.385719 s -> OK
+
+### 2026-12-06T13:46:37 E3a|T=8|run=9
+$ build/release/bank --accounts 16 --initial 1000 --threads 8 --transfers 100000 --max-amount 500 --lock-order ordered --seed 1
+rc=0 status=done
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=0 lowest_ever=0 ok=636565 rejected=163435 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.176419 s cpu=0.385222 s -> OK
+
+### 2026-12-06T13:46:37 E3b|seed1-T8-a
+$ build/release/bank --accounts 16 --initial 1000 --transfers 100000 --max-amount 500 --dump-proposals 0 --threads 8 --seed 1
+rc=0 status=done
+proposal tid=0 i=0 from=7 to=11 amount=260
+proposal tid=0 i=1 from=12 to=9 amount=416
+proposal tid=0 i=2 from=4 to=15 amount=485
+proposal tid=0 i=3 from=8 to=13 amount=446
+proposal tid=0 i=4 from=8 to=15 amount=21
+... (100000 proposal lines, sha256 470a70c169f00a074a38be6d712f61e4adff1a109d60712512a5593fb81d916e)
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=67 lowest_ever=0 ok=636650 rejected=163350 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.175233 s cpu=0.387250 s -> OK
+### 2026-12-06T13:46:37 E3b|seed1-T8-b
+$ build/release/bank --accounts 16 --initial 1000 --transfers 100000 --max-amount 500 --dump-proposals 0 --threads 8 --seed 1
+rc=0 status=done
+proposal tid=0 i=0 from=7 to=11 amount=260
+proposal tid=0 i=1 from=12 to=9 amount=416
+proposal tid=0 i=2 from=4 to=15 amount=485
+proposal tid=0 i=3 from=8 to=13 amount=446
+proposal tid=0 i=4 from=8 to=15 amount=21
+... (100000 proposal lines, sha256 470a70c169f00a074a38be6d712f61e4adff1a109d60712512a5593fb81d916e)
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=14 lowest_ever=0 ok=637038 rejected=162962 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.172525 s cpu=0.376293 s -> OK
+### 2026-12-06T13:46:37 E3b|seed1-T2
+$ build/release/bank --accounts 16 --initial 1000 --transfers 100000 --max-amount 500 --dump-proposals 0 --threads 2 --seed 1
+rc=0 status=done
+proposal tid=0 i=0 from=7 to=11 amount=260
+proposal tid=0 i=1 from=12 to=9 amount=416
+proposal tid=0 i=2 from=4 to=15 amount=485
+proposal tid=0 i=3 from=8 to=13 amount=446
+proposal tid=0 i=4 from=8 to=15 amount=21
+... (100000 proposal lines, sha256 470a70c169f00a074a38be6d712f61e4adff1a109d60712512a5593fb81d916e)
+bank order=ordered A=16 B=1000 T=2 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=1 lowest_ever=0 ok=159505 rejected=40495 proposals=200000 expected_proposals=200000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.017408 s cpu=0.024934 s -> OK
+### 2026-12-06T13:46:38 E3b|seed2-T8
+$ build/release/bank --accounts 16 --initial 1000 --transfers 100000 --max-amount 500 --dump-proposals 0 --threads 8 --seed 2
+rc=0 status=done
+proposal tid=0 i=0 from=0 to=9 amount=172
+proposal tid=0 i=1 from=6 to=0 amount=204
+proposal tid=0 i=2 from=15 to=2 amount=320
+proposal tid=0 i=3 from=1 to=2 amount=27
+proposal tid=0 i=4 from=10 to=7 amount=352
+... (100000 proposal lines, sha256 62e6c1b58adeaf396c99b71db5a26004e1dac9db50bc6962edc44a29c42e3a56)
+bank order=ordered A=16 B=1000 T=8 X=100000 M=500 audit=off rep=0: sum=16000 expected=16000 min_balance=49 lowest_ever=0 ok=638086 rejected=161914 proposals=800000 expected_proposals=800000 snapshots=0 bad_snapshots=0 replay=n/a wall=0.188441 s cpu=0.394371 s -> OK
+### 2026-12-06T13:46:38 E3d|deadlock_demo
+$ RUNS=10 TIMEOUT_S=5 BT_LOG=results/logs/E3d_deadlock_bt.txt bash tests/deadlock_demo.sh
+rc=0 status=done
+== naive lock order: A=2 T=2 X=1e6, watchdog 5s, 10 runs ==
+run 1: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 2: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 3: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 4: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 5: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 6: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 7: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 8: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 9: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+run 10: DEADLOCK detected (process time 5.01s incl. 5s watchdog); 2 of 2 accounts locked
+INFO naive deadlock hit rate: 10/10 (completed: 0, other: 0)
+PASS naive lock order deadlocked and was detected (10/10)
+PASS every naive run ended (watchdog or completion), none hit the hard timeout
+== control: ordered lock order, same setup, 10 runs ==
+PASS ordered control: 10/10 completed, all checks OK
+INFO gdb backtrace saved to /home/pavlopustovoit/Uni/OS/OS-2026W-Edition/blatt1/results/logs/E3d_deadlock_bt.txt:
+INFO   #4  0x0000555555558988 in bank_transfer (b=0x7fffffffcb60, from=1, to=0, amount=237, order=LOCK_NAIVE) at src/accounts.c:50
+INFO   #4  0x0000555555558988 in bank_transfer (b=0x7fffffffcb60, from=0, to=1, amount=416, order=LOCK_NAIVE) at src/accounts.c:50
+== summary: 3 passed, 0 failed ==
+

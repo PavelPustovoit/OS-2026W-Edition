@@ -1,0 +1,17 @@
+prog,variant,threads,param1,param2,param3,rep,wall_s,cpu_s,ok,exp_id,config_id,pair_id,bench_rep,role,timestamp,cmd
+counter,mutex,1,10000000,-,-,0,0.207645009,0.207311675,1,E1,counter|mutex|T=1|N=10000000,T=1,0,gate,2026-12-06T13:45:01,build/release/counter --csv --reps 1 --variant mutex --threads 1 --n 10000000
+counter,local,1,200000000,-,-,0,0.074725753,0.073621622,1,E1,counter|local|T=1|N=200000000,T=1,0,gate,2026-12-06T13:45:01,build/release/counter --csv --reps 1 --variant local --threads 1 --n 200000000
+counter,mutex,2,1000000,-,-,0,0.161518800,0.312035241,1,E1,counter|mutex|T=2|N=1000000,T=2,0,gate,2026-12-06T13:45:01,build/release/counter --csv --reps 1 --variant mutex --threads 2 --n 1000000
+counter,local,2,200000000,-,-,0,0.128134541,0.250432849,1,E1,counter|local|T=2|N=200000000,T=2,0,gate,2026-12-06T13:45:01,build/release/counter --csv --reps 1 --variant local --threads 2 --n 200000000
+counter,mutex,8,1000000,-,-,0,0.667694547,3.767106608,1,E1,counter|mutex|T=8|N=1000000,T=8,0,gate,2026-12-06T13:45:01,build/release/counter --csv --reps 1 --variant mutex --threads 8 --n 1000000
+counter,local,8,200000000,-,-,0,0.123703716,0.896854522,1,E1,counter|local|T=8|N=200000000,T=8,0,gate,2026-12-06T13:45:02,build/release/counter --csv --reps 1 --variant local --threads 8 --n 200000000
+counter,mutex,16,1000000,-,-,0,1.373654645,10.257186711,1,E1,counter|mutex|T=16|N=1000000,T=16,0,gate,2026-12-06T13:45:02,build/release/counter --csv --reps 1 --variant mutex --threads 16 --n 1000000
+counter,local,16,200000000,-,-,0,0.235283509,1.572932513,1,E1,counter|local|T=16|N=200000000,T=16,0,gate,2026-12-06T13:45:04,build/release/counter --csv --reps 1 --variant local --threads 16 --n 200000000
+counter,mutex,1,10000000,-,-,0,0.215014651,0.210392922,1,E1,counter|mutex|T=1|N=10000000,T=1,0,warmup,2026-12-06T13:45:04,build/release/counter --csv --reps 1 --variant mutex --threads 1 --n 10000000
+counter,local,1,200000000,-,-,0,0.085708238,0.081559912,1,E1,counter|local|T=1|N=200000000,T=1,0,warmup,2026-12-06T13:45:04,build/release/counter --csv --reps 1 --variant local --threads 1 --n 200000000
+counter,mutex,2,1000000,-,-,0,0.151590676,0.287106562,1,E1,counter|mutex|T=2|N=1000000,T=2,0,warmup,2026-12-06T13:45:04,build/release/counter --csv --reps 1 --variant mutex --threads 2 --n 1000000
+counter,local,2,200000000,-,-,0,0.102459673,0.195999961,1,E1,counter|local|T=2|N=200000000,T=2,0,warmup,2026-12-06T13:45:04,build/release/counter --csv --reps 1 --variant local --threads 2 --n 200000000
+counter,mutex,8,1000000,-,-,0,0.590566620,3.058619686,1,E1,counter|mutex|T=8|N=1000000,T=8,0,warmup,2026-12-06T13:45:04,build/release/counter --csv --reps 1 --variant mutex --threads 8 --n 1000000
+counter,local,8,200000000,-,-,0,0.120776811,0.842609014,1,E1,counter|local|T=8|N=200000000,T=8,0,warmup,2026-12-06T13:45:05,build/release/counter --csv --reps 1 --variant local --threads 8 --n 200000000
+counter,mutex,16,1000000,-,-,0,1.359330232,10.024239696,1,E1,counter|mutex|T=16|N=1000000,T=16,0,warmup,2026-12-06T13:45:05,build/release/counter --csv --reps 1 --variant mutex --threads 16 --n 1000000
+counter,local,16,200000000,-,-,0,0.237705698,1.605656948,1,E1,counter|local|T=16|N=200000000,T=16,0,warmup,2026-12-06T13:45:07,build/release/counter --csv --reps 1 --variant local --threads 16 --n 200000000
